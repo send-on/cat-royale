@@ -22,8 +22,8 @@ class Fight {
     Fighter.prototype.update.call(f, dt); for (const [o, x, y, z, a, c, d] of S) { o.x = x + (o.x - a); o.y = y + (o.y - c); o.z = z + (o.z - d); }
   }
   input(p, bytes) {
-    const s = this.seats[p.seat]; if (!s) return; const { seq, view, list } = readInputs(bytes); s.seen = this.tick; if (s.auto) this.wake(s); if (s.next < 0) { s.next = seq; s.wait = HOLD; }
-    list.forEach((i, k) => { const n = seq + k; if (n < s.next) { s.edge |= i.f & EDGES; s.late = i; return; } if (s.q.length && n <= s.q[s.q.length - 1].n) return; if (n > s.next + 400) { s.q.length = 0; s.next = n; } s.q.push({ n, i, view: view - (list.length - 1 - k) }); }); const lead = seq + list.length - s.next; s.lead = lead < s.lead || this.tick - (s.lt || 0) > 90 ? lead : s.lead + (lead - s.lead) * 0.06; s.lt = this.tick;
+    const s = this.seats[p.seat]; if (!s) return; const { seq, view, list } = readInputs(bytes); s.seen = this.tick; if (s.auto) this.wake(s); if (s.next < 0) { s.next = seq; s.wait = HOLD; s.lt = -99; s.q.length = 0; }
+    list.forEach((i, k) => { const n = seq + k; if (n < s.next) { s.edge |= i.f & EDGES; s.late = i; return; } if (s.q.length && n <= s.q[s.q.length - 1].n) return; if (n > s.next + 400) { s.q.length = 0; s.next = n; } s.q.push({ n, i, view: view - (list.length - 1 - k) }); }); const lead = seq + list.length - s.next; s.lead = lead < s.lead || lead - s.lead > 6 || this.tick - (s.lt || 0) > 90 ? lead : s.lead + (lead - s.lead) * 0.06; s.lt = this.tick;
     if (s.q.length > LATE) { const cut = s.q.splice(0, s.q.length - HOLD); for (const c of cut) s.edge |= c.i.f & EDGES; s.next = s.q[0].n; }
   }
   // the next tick of a player's presses; when the network is late, carry on with what they were last doing
