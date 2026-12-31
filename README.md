@@ -42,6 +42,19 @@ Every number that changes with quality is in `src/gfx/GraphicsSettings.js`. Any 
 
 Order of a frame: scene in HDR, contact shade, reflections, haze, exposure meter, bloom, background blur, ACES, grade, vignette, colour fringing and grain (`src/gfx/pipeline.js`). If the frame rate stays low, `Governor` lowers resolution first and then drops one pass at a time. If a chip draws a black picture, the game falls back to simpler ways of drawing on its own.
 
+## Play with friends
+
+*Play with friends* opens a match with a five-letter code and a link. The host picks a duel or a match with computer cats. Nobody needs an account, and nothing about players is stored.
+
+The match itself runs on a small server, one room per match, on Cloudflare (`server/`, `wrangler.jsonc`). It plays the same `src/game/match.js` as solo play, so rules only live in one place. Phones send button presses and get back small updates (`src/net/`).
+
+- Solo play never touches the server and works without it.
+- **Every push to `main` puts both halves live:** Vercel builds the game and Cloudflare builds the server. They only play together when `server/version.mjs` gives the same code for both, which it works out from the files that decide the rules and the places. If one half is a minute behind, the game asks the player to reload.
+- New lists, items and fields on the match object are copied to phones by themselves (`src/net/wire.js`). Keep `src/game/{match,fighter,brain,nav,roster}.js` and the place builders free of drawing and page code, because the server runs them.
+- `node tools/online-test.mjs 2 4 90 40 party 1` plays two matches with four people, 90 ms of lag, 40 ms of jitter and drop-outs.
+- The free Cloudflare plan covers about 55 player-hours a day, for example four friends for 13 hours. Past that, online play stops until 00:00 UTC and nothing is charged.
+- `server/room.js` knows nothing about cats and can run rooms for another game.
+
 ## Run it
 
 ```

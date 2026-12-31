@@ -46,4 +46,4 @@ const SEES = {
 
 const IN = (e, T) => { const [x, y, z] = [e.elements[12], e.elements[13], e.elements[14]]; return Math.hypot(x - T.x, z - T.z) < 1.8 && y > 0.3 ? 'tree' : (y > 3.3 ? 'u' : 'g') + (x < -1.5 ? 'w' : x < 2.5 ? 'm' : 'e'); };
 const tree = { x: -6.1, z: -5.0, h: 5.7, r: 1.55 };
-export const place = { id: 'house', f2: F2, rooms: ROOMS, void: VOID, sees: SEES, tree, ext: { x0: -10, x1: 10, z0: -7, z1: 7 }, top: 6.42, h: 6.6, zone: (m) => IN(m, tree), menu: { x: -6.6, y: 0.44, z: -1.7 }, vacs: [{ x: 0.2, z: 1.2, y: 0 }, { x: 5.6, z: -2, y: F2 }], final: (n, rm) => rm.id !== 'Hall', stairs: [1.1, 2.4, -1.2, 4.2], first: ['Living room', 'Hall', 'Kitchen', 'Gallery', 'Main bedroom'], outside: 'yard', build };
+export const place = { id: 'house', f2: F2, rooms: ROOMS, void: VOID, sees: SEES, tree, ext: { x0: -10, x1: 10, z0: -7, z1: 7 }, top: 6.42, h: 6.6, zone: (m) => IN(m, tree), menu: { x: -6.6, y: 0.44, z: -1.7 }, vacs: [{ x: 0.2, z: 1.2, y: 0 }, { x: 5.6, z: -2, y: F2 }], notLast: ['Hall'], stairs: [1.1, 2.4, -1.2, 4.2], first: ['Living room', 'Hall', 'Kitchen', 'Gallery', 'Main bedroom'], outside: 'yard', build };
