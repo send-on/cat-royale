@@ -1,3 +1,4 @@
+import { SE } from '../world/season.js';
 // The playable cats and dogs, the rivals, and the numbers that make them different.
 export const KITS = {
   bowser: { name: 'Bowser', role: 'The orange whirlwind', build: 'heavy', hp: 115, speed: 4.9, power: 1.25, jump: 6.35, jumps: 1, knock: 1.2, weight: 1.1, armor: 0, r: 0.2, pounce: 1.05, ability: 'zoom', abilityName: 'Zoomies', cd: 11, bars: { Health: 3.6, Speed: 3.5, Power: 5, Jump: 3 },
@@ -33,4 +34,8 @@ export const ITEMS = {
   tuna: { name: 'Tuna', use: 'auto', color: 0xff9a5a, w: 26 }, milk: { name: 'Warm milk', use: 'auto', color: 0xfff0d8, w: 10 }, jumper: { name: 'Christmas jumper', use: 'auto', color: 0xff4a4a, w: 14 }, catnip: { name: 'Catnip', use: 'auto', color: 0x6dff7a, w: 10 },
   bauble: { name: 'Baubles', use: 'held', n: 3, max: 6, color: 0xffd35a, w: 16, verb: 'Throw' }, yarn: { name: 'Yarn', use: 'held', n: 2, max: 4, color: 0xff6aa8, w: 11, verb: 'Bowl' }, cucumber: { name: 'Cucumber', use: 'held', n: 1, max: 3, color: 0x7be06a, w: 8, verb: 'Drop' }, laser: { name: 'Laser pointer', use: 'held', n: 1, max: 2, color: 0xff3a3a, w: 5, verb: 'Point' },
   snowball: { name: 'Snowballs', use: 'held', n: 4, max: 8, color: 0xcfe6ff, w: 14, verb: 'Throw' }, cracker: { name: 'Big cracker', use: 'held', n: 1, max: 3, color: 0xff5a3a, w: 9, verb: 'Toss' }, globe: { name: 'Snow globe', use: 'held', n: 1, max: 2, color: 0x7ad0ff, w: 7, verb: 'Shake' }, fish: { name: 'Slippery fish', use: 'held', n: 2, max: 4, color: 0x8fb8ff, w: 9, verb: 'Drop' }, mistletoe: { name: 'Mistletoe', use: 'held', n: 1, max: 2, color: 0xff8ac0, w: 7, verb: 'Charm' }, cookie: { name: 'Giant cookie', use: 'auto', color: 0xffa04a, w: 6 },
+  // one more for each other time of the year, and only then
+  popper: { season: 'lunar', name: 'Firecrackers', use: 'held', n: 2, max: 4, color: 0xff5a3a, w: 15, verb: 'Light' }, flipflop: { season: 'summer', name: 'Flip-flop', use: 'held', n: 1, max: 2, color: 0x4ae0d0, w: 15, verb: 'Fling' }, broom: { season: 'halloween', name: 'Flying broom', use: 'held', n: 1, max: 2, color: 0xb08aff, w: 13, verb: 'Ride' },
 };
+// what a thing is called and looks like at this time of the year
+export const item = (k) => (SE.words[k] ? { ...ITEMS[k], ...SE.words[k] } : ITEMS[k]);

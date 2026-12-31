@@ -1,12 +1,12 @@
 // What both the match server and the phones must agree on for online play.
-import { Match } from '../game/match.js'; import { STARS, LEVELS, fill } from '../game/roster.js'; import { PLACES } from '../world/place.js'; import { CREW } from '../game/star.js';
+import { Match } from '../game/match.js'; import { STARS, LEVELS, fill } from '../game/roster.js'; import { PLACES } from '../world/place.js'; import { CREW } from '../game/star.js'; import { isSeason } from '../world/season.js';
 export const TICK = 1 / 60, SEND = 3, BATCH = 4, MAX = 10, REWIND = 24;
 export const MODES = { party: { name: 'With computer rivals', note: 'Ten in all' }, star: { name: 'Hold the star', note: 'A minute with it wins' }, duel: { name: 'Duel', note: 'People only' } };
 const HATS = ['santa', 'elf', 'antlers', 'bow', 'star'];
 // Names: letters, digits and a few marks, twelve at most, nothing rude
 const RUDE = /fuck|shit|cunt|bitch|nigg|fag(g|$)|rape|nazi|hitler|slut|whore|penis|vagina|dick|cock|pussy|porn|kike|spic|chink|retard|cum(s|m|$)|anus|asshole|tits|wank|twat|kkk/;
 export const cleanName = (s, d = 'Cat') => { const t = String(s ?? '').normalize('NFKC').replace(/[^\p{L}\p{N} '.-]/gu, '').replace(/\s+/g, ' ').trim(), n = [...t].slice(0, 12).join('').trim(), k = n.toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''), leet = k.replace(/[0134578@$]/g, (c) => ({ 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b' })[c] || c); return !n || RUDE.test(k) || RUDE.test(leet) ? d : n; };
-export const cleanOpts = (o = {}, was = { mode: 'party', level: 'housecat', map: 'house' }) => ({ mode: Object.hasOwn(MODES, o.mode) ? o.mode : was.mode, level: Object.hasOwn(LEVELS, o.level) ? o.level : was.level, map: Object.hasOwn(PLACES, o.map) ? o.map : was.map });
+export const cleanOpts = (o = {}, was = { mode: 'party', level: 'housecat', map: 'house', season: 'christmas' }) => ({ mode: Object.hasOwn(MODES, o.mode) ? o.mode : was.mode, level: Object.hasOwn(LEVELS, o.level) ? o.level : was.level, map: Object.hasOwn(PLACES, o.map) ? o.map : was.map, season: isSeason(o.season) ? o.season : was.season || 'christmas' });
 export const cleanCat = (c) => (STARS.includes(c) ? c : STARS[0]);
 // Who is in the match: people first, then the stars nobody picked and the usual rivals until there are ten
 export function castFor(players, opts, r) {
@@ -16,7 +16,7 @@ export function castFor(players, opts, r) {
 // How hard people hit people. Solo play softens what computer cats do to the player, which would make duels endless.
 const PVP = 0.62;
 export class NetMatch extends Match {
-  constructor(house, nav, { cast, opts, seed }) { super(house, nav, { level: opts.level, seed, party: cast, mode: opts.mode === 'star' ? 'star' : '' }); this.duel = opts.mode === 'duel'; if (this.duel) this.closeIn(); }
+  constructor(house, nav, { cast, opts, seed }) { super(house, nav, { level: opts.level, seed, party: cast, mode: opts.mode === 'star' ? 'star' : '', season: opts.season || 'christmas' }); this.duel = opts.mode === 'duel'; if (this.duel) this.closeIn(); }
   // a duel starts in a smaller warm circle with everyone inside it, so nobody spends a minute looking for the other
   closeIn() {
     const Z = this.zone, c = this.final, put = (s) => { let b = null, bs = -1; for (const p of this.house.spawns) { if (s.has(p)) continue; const d = Math.hypot(p.x - c.x, p.z - c.z), up = Math.abs(p.y - c.y) > 2 ? 14 : 0; let near = 99; for (const q of s) near = Math.min(near, Math.hypot(p.x - q.x, p.z - q.z) + Math.abs(p.y - q.y) * 2); const v = Math.min(near, 7) - (d + up) * 0.9 + 40; if (v > bs) { bs = v; b = p; } } return b; };
