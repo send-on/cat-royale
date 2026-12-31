@@ -25,6 +25,18 @@ A mode of its own, alone or with friends. The star falls off the tree into the m
 
 Each level is one file in `src/world/places/` that builds itself and describes its rooms. It is loaded only when it is picked, together with its baked light (`public/light-<level>.pack`). Data files are fetched with a stamp of their contents, so a browser never mixes an old file with new code.
 
+## Seasons
+
+The same four places dress up for the time of year: **Christmas** (late November to early January), **Lunar New Year** (to mid-March), **Summer** (to mid-September) and **Halloween** (to late November). The small button next to the places shows the season; press it to pick another one or go back to the calendar. `?season=lunar` opens one straight away.
+
+Each season has its own decorations, light, weather, gift wrap, hats, jumpers, item looks and music. The walls, paths and hiding spots stay the same. The closing frost is rain in summer and fog at Halloween. One extra surprise turns up in the presents outside Christmas:
+
+- **Firecrackers** (Lunar New Year): a string that hops about and pops.
+- **Flip-flop** (Summer): throw it and it comes back.
+- **Flying broom** (Halloween): float over the furniture and sweep rivals aside.
+
+With friends, everyone sees the season the host picked. The names, dates and colours are in `src/world/season.js`.
+
 ## Items
 
 Tuna, milk, jumper, catnip, baubles, yarn, cucumber, laser pointer, snowballs (quick, and they slow rivals down), big cracker (a bomb), snow globe (freezes everyone close), slippery fish, mistletoe (a rival fights for you) and giant cookie (you are enormous). Rules are in `src/game/match.js`, separate from the drawing in `src/game/stage.js`, and every random choice in a match comes from its seed.
