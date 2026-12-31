@@ -33,7 +33,7 @@ export class Room {
     if (m.t === 'me') { if (p.seat != null && this.match) return; this.g.hello(m, p, [...this.players.values()]); this.share(); } else if (m.t === 'opts' && boss && this.state === 'lobby') { this.opts = this.g.opts(m, this.opts); this.env.save({ opts: this.opts }); this.share(); } else if (m.t === 'go' && boss && this.state === 'lobby') { const why = this.g.ready(this.on(), this.opts); if (why) this.tell(p, { t: 'no', why }); else this.begin(); } else if (m.t === 'ping') this.tell(p, { t: 'pong' }); else if (m.t === 'bye') this.leave(p); else if (m.t === 'away' && this.match && p.seat != null) this.match.away(p, 'hidden');
   }
   begin() { const P = this.on().slice(0, this.g.max); for (const p of this.players.values()) p.seat = null; P.forEach((p, i) => (p.seat = i)); this.match = this.g.create(P, this.opts, this.env.seed()); this.state = 'playing'; this.last = null; this.fast = 0; this.overAt = 0; this.ticks = 0; this.share(); this.first = this.match.full(); for (const p of P) this.enter(p); this.run(); }
-  run() { this.t0 = this.env.now() - (this.ticks * 1000) / HZ; this.stop = this.env.every(STEP, () => this.loop()); }
+  run() { this.t0 = this.env.now() - (this.ticks * 1000) / HZ; this.stop = this.env.every(STEP, () => { try { this.loop(); } catch (e) { console.error('match stopped', e); if (this.match) this.finish(); else this.halt(); } }); } // a fault ends the match and brings everyone back to the lobby
   halt() { this.stop?.(); this.stop = null; }
   loop() {
     const M = this.match, now = this.env.now(); if (!M) return this.halt(); let n = Math.floor(((now - this.t0) * HZ) / 1000) - this.ticks; if (n <= 0) return; if (n > 30) { this.t0 += ((n - 6) * 1000) / HZ; n = 6; } this.ticks += n;

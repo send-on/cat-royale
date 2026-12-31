@@ -6,7 +6,7 @@ const num = (v) => Math.round(v * 1e6) / 1e6, plain = (v, deep = 0) => (typeof v
 function bake(H) {
   // the same walls and shelves stop a rival's eyes as in solo play (see Rig3)
   const boxes = H.world.boxes.map((b) => { const { s, on, color, ...o } = b; o.cam = !!(b.wall || b.floor || b.stair || b.glass || (b.y1 - b.y0 > 1.95 && b.cam !== false && b.x1 - b.x0 > 0.3 && b.z1 - b.z0 > 0.3)) && b.cam !== false; for (const [k, d] of [['soft', 0], ['oneway', false], ['cam', true], ['nav', true]]) if (o[k] === d) delete o[k]; return plain(o); });
-  const H2 = { boxes }; for (const k of ['spawns', 'presents', 'loot', 'props', 'bells']) if (H[k]) H2[k] = plain(H[k]);
+  const H2 = { boxes }; for (const k of ['spawns', 'presents', 'loot', 'props', 'bells', 'piano']) if (H[k]) H2[k] = plain(H[k]);
   // the plan of the level: rooms, floors, where the last warm spot may be, and the lie of the land
   const p = H.place, land = p.land; H2.place = plain({ id: p.id, f2: p.f2, rooms: p.rooms, ext: p.ext, notLast: p.notLast, vac: p.vac, vacs: p.vacs }); if (H.world.hf) { const { h, nx, nz, x0, z0, step } = land; H2.land = { h, nx, nz, x0, z0, step }; } return H2;
 }
