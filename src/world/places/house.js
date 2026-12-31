@@ -1,4 +1,4 @@
-import { SE } from '../season.js'; import { Kit } from '../kit.js'; import { World } from '../collide.js'; import { rng } from '../../core/math.js'; import * as F from '../furniture.js'; import * as X from '../christmas.js'; import { builder } from '../builder.js';
+import { SE } from '../season.js'; import { Kit } from '../kit.js'; import { World } from '../collide.js'; import { rng } from '../../core/math.js'; import * as F from '../furniture.js'; import * as X from '../christmas.js'; import { builder } from '../builder.js'; import { aloft } from '../../gfx/decor.js';
 // The plan. x runs west to east, z north to south, metres. Ground floor at 0, upper floor at 3.5.
 // Ground: living room (double height), dining room, hall with the stairs, kitchen, playroom.
 // Upper:  gallery and landing round the void, main bedroom, kids' room, bathroom, wrapping room.
@@ -35,7 +35,7 @@ export function build(detail = 1) {
   F.stairRail(K, N, rise, run); X.banisters(K, F2);
   H.windowsDone = true; const area = (z, fn) => { K.zone = z; fn(); };
   area('living', () => F.living(K)); area('dining', () => F.dining(K)); area('hall', () => F.hall(K)); area('kitchen', () => F.kitchen(K)); area('play', () => F.playroom(K)); area('gallery', () => F.gallery(K, F2)); area('master', () => F.master(K, F2)); area('kids', () => F.kids(K, F2)); area('bath', () => F.bath(K, F2)); area('wrapping', () => F.wrapping(K, F2));
-  X.tree(K, H); X.dress(K, F2); return H;
+  X.tree(K, H); X.dress(K, F2); K.zone = 'tree'; aloft(K, [[-9.5, 4.55, -0.7], [-8.5, 4.9, -1.5], [-7.4, 4.45, -0.9], [-6.3, 4.85, -1.7], [-5.0, 4.5, -1.1]], { s: 0.9 }); return H;
 }
 
 const DOWN = ['g', 'gw', 'gm', 'ge', 'uf', 'st', 'living', 'dining', 'hall', 'kitchen', 'play', 'tree', 'dress'], UP = ['uf', 'uw', 'um', 'ue', 'roof', 'gallery', 'dress', 'st'];

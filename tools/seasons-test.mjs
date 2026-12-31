@@ -1,0 +1,6 @@
+// Every season must leave the same steps, shelves, presents and starting places behind, or phones and the match server would disagree.
+globalThis.document = globalThis.document || { createElement: () => ({}) };
+const { load } = await import('../src/world/places/load.js'), { setPlace } = await import('../src/world/place.js'), { SEASONS, setSeason } = await import('../src/world/season.js'); let bad = 0;
+const round = (v) => JSON.stringify(v, (k, x) => (k === 'color' ? undefined : typeof x === 'number' ? Math.round(x * 1e6) / 1e6 : x));
+for (const k in load) for (const detail of [0.4, 1]) { const { place } = await load[k](); let first; for (const s in SEASONS) { setSeason(s); setPlace(place); const H = place.build(detail), o = {}; o.boxes = round(H.world.boxes.map(({ s: _, on, ...b }) => b)); for (const q of ['spawns', 'presents', 'loot', 'props', 'bells', 'piano', 'boughs', 'star', 'emit', 'windows', 'warm']) o[q] = round(H[q] ?? null); if (!first) { first = o; continue; } for (const q in o) if (o[q] !== first[q]) { bad++; console.log('DIFFERENT', k, detail, s, q, o[q].length, first[q].length); } } console.log(k, detail, 'boxes', JSON.parse(first.boxes).length); }
+setSeason('christmas'); console.log(bad ? bad + ' differences' : 'every season is the same underfoot'); process.exit(bad ? 1 : 0);

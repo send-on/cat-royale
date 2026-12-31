@@ -1,4 +1,4 @@
-import { SE } from '../season.js'; import * as THREE from 'three'; import { Kit } from '../kit.js'; import { World } from '../collide.js'; import { rng, TAU } from '../../core/math.js'; import * as F from '../furniture.js'; import * as X from '../christmas.js'; import { builder } from '../builder.js'; import * as Q from '../parts.js'; import { needs } from '../../gfx/paint2.js';
+import { SE } from '../season.js'; import * as THREE from 'three'; import { Kit } from '../kit.js'; import { World } from '../collide.js'; import { rng, TAU } from '../../core/math.js'; import * as F from '../furniture.js'; import * as X from '../christmas.js'; import { builder } from '../builder.js'; import * as Q from '../parts.js'; import { needs } from '../../gfx/paint2.js'; import { aloft } from '../../gfx/decor.js';
 // The grand hotel. Metres, x west to east, z north to south. Ground floor at 0, upper floor at 3.5.
 // Ground: a double-height lobby with a split staircase, restaurant, fireside lounge, pool, gift shop.
 // Upper:  gallery round the lobby, royal suite, winter garden, ballroom, library.
@@ -35,7 +35,7 @@ export function build(detail = 1) {
   area('lobby', () => lobby(K)); area('restaurant', () => restaurant(K)); area('lounge', () => lounge(K)); area('pool', () => pool(K)); area('shop', () => shop(K)); area('gallery', () => gallery(K)); area('suite', () => suite(K)); area('garden', () => garden(K)); area('ballroom', () => ballroom(K)); area('library', () => library(K));
   X.tree(K, H); K.zone = 'dress'; const Y = F2, gg = (x, z, s) => gift(K, x, 0, z, s); gg(-1.7, 2.9, 1.1); gg(-1.9, 0.6, 0.9); gg(1.8, 0.7, 1); gg(1.75, 2.8, 0.85); gg(-2.15, 1.9, 0.8); gg(2.15, 1.8, 1.05);
   for (const s of [-1, 1]) { Q.archGarland(K, 'z', -6, -5.4, -2.6, 2.62, s * 0.16); Q.archGarland(K, 'z', 6, 3.0, 5.8, 2.62, s * 0.16); } Q.archGarland(K, 'x', 0.5, -9.8, -7.6, 2.52, 0.16); Q.archGarland(K, 'z', 6, -4.8, -3.0, 2.52, -0.16); for (const y of [0]) for (const [x, z, ry] of [[-4, 7.86, Math.PI], [4, 7.86, Math.PI]]) F.wreath(K, x, 2.86, z, ry, 0.2); for (const [x, z, ry] of [[-5.86, -0.6, Math.PI / 2], [5.86, 0.6, -Math.PI / 2], [0, -7.86, 0]]) F.wreath(K, x, Y + 1.9, z, ry, 0.34);
-  return H;
+  K.zone = 'gallery'; aloft(K, [[-3.6, 4.5, 4.75], [-2.2, 4.85, 4.55], [-0.8, 4.35, 4.8], [0.8, 4.8, 4.6], [2.2, 4.4, 4.8], [3.7, 4.7, 4.65]], { up: 0.75 }); return H;
 }
 
 function lobby(K) {

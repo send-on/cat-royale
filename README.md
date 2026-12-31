@@ -45,7 +45,13 @@ Each level is one file in `src/world/places/` that builds itself and describes i
 
 The same four places dress up for the time of year: **Christmas** (late November to early January), **Lunar New Year** (to mid-March), **Summer** (to mid-September) and **Halloween** (to late November). The small button next to the places shows the season; press it to pick another one or go back to the calendar. `?season=lunar` opens one straight away.
 
-Each season has its own decorations, light, weather, gift wrap, hats, jumpers, item looks and music. The walls, paths and hiding spots stay the same. The closing frost is rain in summer and fog at Halloween. One extra surprise turns up in the presents outside Christmas:
+Each season has its own decorations, light, weather, gifts, hats, jumpers, item looks and music. Nothing is a recoloured Christmas:
+
+- **Lunar New Year:** a spreading blossom tree in a blue and white pot, lanterns, red envelopes, good-luck knots, a long paper dragon and lacquer boxes of treats.
+- **Summer:** a giant sunflower whose leaves are the steps, bunting, kites, beach-towel rugs, picnic baskets and cool boxes, under a blue sky.
+- **Halloween:** a bare crooked tree with a glowing grin, a pumpkin patch, cobwebs, bats, floating ghosts and cauldrons.
+
+The walls, paths, steps and hiding spots stay exactly the same, so phones with different seasons can play together. `node tools/seasons-test.mjs` checks that. What stands and hangs about outside Christmas is drawn in `src/gfx/decor.js`. The closing frost is rain in summer and fog at Halloween. One extra surprise turns up in the presents outside Christmas:
 
 - **Firecrackers** (Lunar New Year): a string that hops about and pops.
 - **Flip-flop** (Summer): throw it and it comes back.
