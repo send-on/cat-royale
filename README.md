@@ -17,6 +17,10 @@ The other places in a match go to some of the stars nobody picked and to the nei
 
 Nobody sits out. A pet that is knocked out comes back as a see-through ghost (`src/game/ghost.js`) that drifts through furniture but not through walls. It can knock things off shelves, spook rivals with a boo, and slide presents toward the pet it is helping. It cannot hurt anyone or be hurt. The match server runs the same rules, so it works with friends too, and a phone left alone stops counting as a player after a while.
 
+## Hold the star
+
+A mode of its own, alone or with friends. The star falls off the tree into the middle of the level. Whoever holds it glows, runs slower and collects seconds, and the first to a minute in all wins. Nobody is out: a boxed pet is back after a few seconds. A match lasts four minutes at most. Rules are in `src/game/star.js`, and `MODE=star node tools/sim-test.mjs` plays some.
+
 ## Places
 
 Each level is one file in `src/world/places/` that builds itself and describes its rooms. It is loaded only when it is picked, together with its baked light (`public/light-<level>.pack`). Data files are fetched with a stamp of their contents, so a browser never mixes an old file with new code.
