@@ -1,0 +1,66 @@
+import * as THREE from 'three';
+// Uniforms shared by every material and pass.
+export const U = {
+  uTime: { value: 0 }, uCam: { value: new THREE.Vector3() }, uFocus: { value: new THREE.Vector3(0, -99, 0) }, uCut: { value: 0 },
+  uVolR: { value: null }, uVolG: { value: null }, uVolB: { value: null }, uVolMin: { value: new THREE.Vector3(-10.4, 0.05, -7.4) }, uVolSize: { value: new THREE.Vector3(1, 1, 1) }, uVolN: { value: new THREE.Vector3(1, 1, 1) },
+  uAmb: { value: 3.1 }, uKeyK: { value: 2.6 }, uFlick: { value: 1 }, uFrostC: { value: new THREE.Vector4(0, 0, 99, 0) }, uFrostY: { value: new THREE.Vector4(-10, 20, 0, 0) },
+  uFogC: { value: new THREE.Color(0x141a2b) }, uFogD: { value: 0.012 },
+};
+export const NOISE = /* glsl */`
+float h11(float p){ p=fract(p*.1031); p*=p+33.33; p*=p+p; return fract(p); }
+float h12(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+float h13(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
+vec3 h33(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); return fract((p.xxy+p.yxx)*p.zyx); }
+float vn3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(h13(i),h13(i+vec3(1,0,0)),f.x),mix(h13(i+vec3(0,1,0)),h13(i+vec3(1,1,0)),f.x),f.y),mix(mix(h13(i+vec3(0,0,1)),h13(i+vec3(1,0,1)),f.x),mix(h13(i+vec3(0,1,1)),h13(i+vec3(1,1,1)),f.x),f.y),f.z); }
+float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
+`;
+// Indirect light baked into a 3D grid. Each colour stores its average and its direction.
+export const VOLUME = /* glsl */`
+uniform highp sampler3D uVolR,uVolG,uVolB; uniform vec3 uVolMin,uVolSize,uVolN; uniform float uAmb,uKeyK,uFlick;
+void volume(vec3 wp, vec3 n, out vec3 irr, out vec3 mean, out vec3 dir){
+  vec3 q=(wp+n*.17-uVolMin)/uVolSize; q=(clamp(q,0.,1.)*(uVolN-1.)+.5)/uVolN;
+  vec4 r=texture(uVolR,q), g=texture(uVolG,q), b=texture(uVolB,q); vec4 N=vec4(1.,n*.92);
+  irr=max(vec3(dot(r,N),dot(g,N),dot(b,N)),vec3(0.))*uAmb; mean=vec3(r.x,g.x,b.x)*uAmb; dir=r.yzw*.35+g.yzw*.5+b.yzw*.15;
+}`;
+// The frozen part of the house: a cold blue bloom of frost outside the warm circle.
+export const FROST = /* glsl */`
+uniform vec4 uFrostC, uFrostY;
+float frostAt(vec3 p){ float d=length(p.xz-uFrostC.xy)-uFrostC.z; float a=smoothstep(-.05,.9,d); float y=max(smoothstep(uFrostY.x+.2,uFrostY.x-.3,p.y),smoothstep(uFrostY.y-.2,uFrostY.y+.3,p.y)); return max(a,y)*uFrostC.w; }
+float frostEdge(vec3 p){ float d=length(p.xz-uFrostC.xy)-uFrostC.z; return exp(-d*d*9.)*uFrostC.w*(1.-max(smoothstep(uFrostY.x+.2,uFrostY.x-.3,p.y),smoothstep(uFrostY.y-.2,uFrostY.y+.3,p.y))); }`;
+
+// Extends a standard or physical material: baked light, light-tinted key shadows, rim light,
+// frost, haze, and the see-through cut between the camera and the player's cat.
+export function lit(mat, o = {}) {
+  const { vertPars = '', vert = '', vertEnd = '', fragPars = '', first = '', albedo = '', rough = '', normal = '', emissive = '', rim = 0.12, cut = true, frost = true, uniforms = {}, key = '', wrap = 0 } = o;
+  mat.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, U, uniforms);
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; varying vec3 vWN; uniform float uTime; uniform vec3 uCam;\n${vertPars}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${vert}`)
+      .replace('#include <project_vertex>', `${vertEnd}\n#include <project_vertex>\n{ vec4 w4=vec4(transformed,1.); vec3 n4=objectNormal;\n#ifdef USE_INSTANCING\nw4=instanceMatrix*w4; n4=mat3(instanceMatrix)*n4;\n#endif\nvW=(modelMatrix*w4).xyz; vWN=mat3(modelMatrix)*n4; }`);
+    let L = THREE.ShaderChunk.lights_fragment_begin
+      .replace('IncidentLight directLight;', 'IncidentLight directLight; vec3 vIrr,vMean,vDir; vec3 wN=normalize(geometryNormal*mat3(viewMatrix)); volume(vW,wN,vIrr,vMean,vDir); vec3 keyT=vMean*uKeyK;')
+      .replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color*=keyT;')
+      .replace('vec3 irradiance = getAmbientLightIrradiance( ambientLightColor );', 'vec3 irradiance = vIrr*PI;');
+    if (wrap) L = L.replace('vec3 keyT=vMean*uKeyK;', `vec3 keyT=vMean*uKeyK*1.0;`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; varying vec3 vWN; uniform float uTime,uCut,uFogD; uniform vec3 uCam,uFocus,uFogC;\n${NOISE}${VOLUME}${FROST}\n${fragPars}`)
+      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${cut ? 'if(uCut>0.){ vec3 cd=uFocus-uCam; float cl=length(cd); cd/=cl; vec3 cq=vW-uCam; float ct=dot(cq,cd); float cr=length(cq-cd*ct); float ck=0.; if(ct<cl-.12&&vW.y>uFocus.y-.17) ck=smoothstep(.62,.34,cr)*smoothstep(cl-.12,cl-.4,ct); ck=max(ck,smoothstep(.75,.4,length(cq))); if(ck*uCut>ign(gl_FragCoord.xy)*.96+.02) discard; }' : ''}\n${first}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\n${albedo}`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${rough}\n${frost ? 'float fz=frostAt(vW); if(fz>.001){ float fn=vn3(vW*9.)*.5+vn3(vW*31.)*.35+vn3(vW*90.)*.15; float fk=smoothstep(.62-fz*.55,.9-fz*.45,fn+fz*.12)*fz; float up=.55+.45*smoothstep(-.2,.8,normalize(vWN).y); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.76,.92),fk*up*.82); roughnessFactor=mix(roughnessFactor,.32,fk*.6); }' : ''}`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${normal}`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${emissive}`)
+      .replace('#include <lights_fragment_begin>', L)
+      .replace('#include <lights_fragment_maps>', THREE.ShaderChunk.lights_fragment_maps.replace('iblIrradiance += getIBLIrradiance( geometryNormal );', '')
+        + '\n#if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )\n{ float oc=clamp(dot(vMean,vec3(.3,.5,.2))*2.6,.02,1.4); radiance*=oc; clearcoatRadiance*=oc; }\n#endif')
+      .replace('#include <opaque_fragment>', `{ vec3 V=normalize(uCam-vW); float fr=pow(1.-clamp(dot(wN,V),0.,1.),3.2); outgoingLight+=fr*(vMean*(.4+diffuseColor.rgb)+max(vec3(0.),vDir*vMean))*${rim.toFixed(3)}*(.55+.45*wN.y);
+        ${frost ? 'float fe=frostEdge(vW)*(.6+.4*sin(uTime*3.+vW.y*4.)); outgoingLight+=vec3(.12,.42,.9)*fe*.35; outgoingLight=mix(outgoingLight,outgoingLight*vec3(.72,.92,1.25),frostAt(vW)*.55);' : ''} }
+        #include <opaque_fragment>\n{ float fd=length(vW-uCam); gl_FragColor.rgb=mix(uFogC,gl_FragColor.rgb,exp(-fd*fd*uFogD*uFogD-fd*uFogD*.35)); }`);
+  };
+  const k = 'cr|' + key + '|' + [vertPars, vert, vertEnd, fragPars, first, albedo, rough, normal, emissive].map((x) => x.length).join(',') + rim + cut + frost;
+  mat.customProgramCacheKey = () => k; return mat;
+}
+const quad = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)), null); quad.frustumCulled = false;
+const qs = new THREE.Scene(), qc = new THREE.Camera(); qs.add(quad); qs.matrixWorldAutoUpdate = false;
+export const pass = (frag, uniforms = {}, opts = {}) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, toneMapped: false, uniforms: { ...U, ...uniforms }, ...opts,
+  vertexShader: 'out vec2 vUv; void main(){ vUv=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: `precision highp float; precision highp sampler3D;\nuniform float uTime;\n${NOISE}\nin vec2 vUv; layout(location=0) out vec4 o;\n${frag}` });
+export function draw(r, mat, target) { quad.material = mat; const a = r.autoClear; r.autoClear = false; r.setRenderTarget(target); r.render(qs, qc); r.autoClear = a; }
+export const rt = (w, h, o = {}) => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false, ...o });
