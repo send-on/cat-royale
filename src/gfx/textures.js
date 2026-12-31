@@ -15,6 +15,13 @@ function surface(size, fn, relief = 1, setup = () => 0) {
   const t = (d, srgb) => { const q = new THREE.DataTexture(d, S, S); q.wrapS = q.wrapT = THREE.RepeatWrapping; q.minFilter = THREE.LinearMipmapLinearFilter; q.magFilter = THREE.LinearFilter; q.generateMipmaps = true; q.anisotropy = ANISO; if (srgb) q.colorSpace = THREE.SRGBColorSpace; q.needsUpdate = true; return q; };
   return { map: t(col, 1), normalMap: t(nr), roughnessMap: t(ro) };
 }
+// one tileable texture of fine wear used on everything: relief in red and green, smudges in blue, grain in alpha
+export function detailTexture(S = 512) {
+  const g = noise(S, 28, 4, 91), s = noise(S, 3, 5, 92), st = noise(S, 5, 5, 93, 90), sp = noise(S, 110, 2, 94), H = new Float32Array(S * S), d = new Uint8Array(S * S * 4), r = rng(95); const sc = new Float32Array(S * S);
+  for (let k = 0; k < 150; k++) { let x = r() * S, y = r() * S, a = r() * TAU; const n = 14 + r() * 80, w = 0.25 + r() * 0.6; for (let i = 0; i < n; i++) { const j = ((y | 0) & (S - 1)) * S + ((x | 0) & (S - 1)); sc[j] = Math.max(sc[j], w * Math.sin((i / n) * Math.PI)); x += Math.cos(a) + S; y += Math.sin(a) + S; a += (r() - 0.5) * 0.06; } }
+  for (let i = 0; i < H.length; i++) H[i] = g[i] * 0.55 + sp[i] * 0.3 - sc[i] * 0.35; for (let y = 0, i = 0; y < S; y++) for (let x = 0; x < S; x++, i++) { const dx = H[y * S + ((x + 1) % S)] - H[y * S + ((x + S - 1) % S)], dy = H[((y + 1) % S) * S + x] - H[((y + S - 1) % S) * S + x]; d[i * 4] = clamp(0.5 - dx * 1.6) * 255; d[i * 4 + 1] = clamp(0.5 - dy * 1.6) * 255; d[i * 4 + 2] = clamp((s[i] - 0.5) * 2.1 + 0.42 + (st[i] - 0.5) * 0.35) * 255; d[i * 4 + 3] = clamp((g[i] - 0.5) * 1.3 + 0.5 + sc[i] * 0.5) * 255; }
+  const t = new THREE.DataTexture(d, S, S); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = ANISO; t.needsUpdate = true; return t;
+}
 const mix3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)], hex = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255];
 
 export const paint = {

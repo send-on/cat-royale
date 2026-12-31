@@ -3,7 +3,7 @@
 const W = (muzzle = 0, chest = 0, fs = 0, hs = 0, belly = 0, tip = 0, blaze = 0) => ({ muzzle, chest, fs, hs, belly, tip, blaze });
 export const COATS = {
   // the three stars, modelled on their photos
-  bowser: { build: 'heavy', base: 0xcf9f6e, light: 0xe8cba4, dark: 0xb07c4a, stripe: 0.3, freq: 1, white: W(1, 0.5, 0.62, 0.7, 0.45, 0.5, 0.35), under: 0xfff4e4, eye: 0xa9b266, eye2: 0x62703a, nose: 0xd98274, ear: 0xeea58d, kink: 1, collar: { color: 0x17181c, tag: 0xc4202b } },
+  bowser: { build: 'heavy', base: 0xcda172, light: 0xe9cfae, dark: 0x9a6a3c, stripe: 0.16, freq: 1, mottle: 0.75, streak: 1, inner: 1, back: 0.5, backC: 0xbd8b57, white: W(1, 0.5, 0.5, 0.62, 0.45, 0.5, 0.3), under: 0xfff6ea, eye: 0x979c86, eye2: 0x4f574a, nose: 0xd9806c, ear: 0xe8a088, kink: 1, collar: { color: 0x17181c, tag: 0xc4202b } },
   freya: { build: 'sleek', base: 0xc9b9a6, light: 0xe9dfd0, dark: 0x57493f, stripe: 1, freq: 1.25, points: 0.78, pointC: 0x7f7369, back: 0.55, backC: 0x7d6a5b, white: W(0.55, 0.3, 0.1, 0.28, 0.4, 0, 0), under: 0xf4ece0, eye: 0x7fc4ea, eye2: 0x2f6fae, nose: 0x7a5148, ear: 0xb0948a, legStripe: 1, tailBand: 1, tailTip: 0x241c19, collar: { color: 0x59616e, tag: 0xc9ced6, drop: 1 } },
   reggie: { build: 'fluffy', base: 0xd9c4a8, light: 0xf3e8d8, dark: 0x6f6660, stripe: 0.42, freq: 0.8, points: 0.8, pointC: 0x8b8079, back: 0.5, backC: 0xb99f80, white: W(1, 1, 1, 1, 0.8, 0, 1), under: 0xfffaf2, eye: 0x86bff0, eye2: 0x3a6db8, nose: 0xeb9c98, ear: 0xb39a94, tailBand: 0.3, tailTip: 0x6d625b, collar: null },
   // the neighbourhood

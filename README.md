@@ -17,7 +17,22 @@ A Christmas cat battle royale for the browser. Pick Bowser, Reggie or Freya and 
 | Special move | E | gold button |
 | Use item | Q or right click | item button |
 
-Gamepads work too. Picture quality adjusts itself and can be set in Settings, or with `?q=low`, `medium`, `high` or `ultra`.
+Gamepads work too. Picture quality adjusts itself and can be set in Settings, or with `?q=performance`, `high` or `ultra`. Settings can also show the frame rate.
+
+## Graphics
+
+Every number that changes with quality is in `src/gfx/GraphicsSettings.js`. Any single one can be overridden in the address, for example `?q=high&ssr=0`.
+
+| | Performance | High | Ultra |
+|---|---|---|---|
+| Shadow map | 1024 | 2048 | 4096 |
+| Contact shade samples | 5 | 9 | 16 |
+| Floor reflections (screen space) | room probes only | 18 steps | 34 steps |
+| Haze and light shafts (raymarched) | 7 steps, a third of the resolution | 16 steps, half | 30 steps, half |
+| Background blur | off | 16 taps | 30 taps |
+| Fur layers | 7 | 14 | 22 |
+
+Order of a frame: scene in HDR, contact shade, reflections, haze, exposure meter, bloom, background blur, ACES, grade, vignette, colour fringing and grain (`src/gfx/pipeline.js`). If the frame rate stays low, `Governor` lowers resolution first and then drops one pass at a time. If a chip draws a black picture, the game falls back to simpler ways of drawing on its own.
 
 ## Run it
 

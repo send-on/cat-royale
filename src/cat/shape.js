@@ -2,11 +2,11 @@
 // Facing +z, y up. One "build" object describes how heavy, leggy or fluffy a cat is.
 export const BUILDS = {
   // broad tomcat: deep chest, wide cheeks, short dense coat
-  heavy: { girth: 1.24, belly: 1.2, leg: 1.12, head: 1.1, cheek: 1.32, neck: 1.25, ear: 1.12, tail: 1.05, tailLen: 1, fur: 0.85, ruff: 0.2, snout: 1.05 },
+  heavy: { girth: 1.24, belly: 1.2, leg: 1.12, head: 1.1, cheek: 1.32, neck: 1.25, ear: 1.3, earW: 0.95, round: 0.5, splay: 0.46, eye: 0.93, lid: 0.27, tail: 1.05, tailLen: 1, fur: 0.85, ruff: 0.2, snout: 1.05 },
   // medium, lithe
-  sleek: { girth: 0.94, belly: 0.9, leg: 0.96, head: 1.0, cheek: 1.0, neck: 0.95, ear: 1.08, tail: 0.9, tailLen: 1.08, fur: 0.7, ruff: 0, snout: 1 },
+  sleek: { girth: 0.94, belly: 0.9, leg: 0.96, head: 1.0, cheek: 1.0, neck: 0.95, ear: 1.08, earW: 1, round: 0.3, splay: 0.26, eye: 0.97, lid: 0.18, tail: 0.9, tailLen: 1.08, fur: 0.7, ruff: 0, snout: 1 },
   // small frame under a lot of coat
-  fluffy: { girth: 1.0, belly: 1.0, leg: 1.0, head: 0.98, cheek: 1.12, neck: 1.2, ear: 0.96, tail: 1.65, tailLen: 1.0, fur: 1.9, ruff: 1, snout: 0.9 },
+  fluffy: { girth: 1.0, belly: 1.0, leg: 1.0, head: 0.98, cheek: 1.12, neck: 1.2, ear: 0.96, earW: 1, round: 0.4, splay: 0.28, eye: 0.97, lid: 0.18, tail: 1.65, tailLen: 1.0, fur: 1.9, ruff: 1, snout: 0.9 },
 };
 
 export const BONES = ['hips', 'spine', 'chest', 'neck', 'head', 'earL', 'earR', 't0', 't1', 't2', 't3', 't4', 't5',
