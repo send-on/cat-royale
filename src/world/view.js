@@ -17,7 +17,7 @@ export class HouseView {
   // hides the rooms that cannot be seen from where the camera is
   cull(cam, focus) { const a = roomAt(cam.x, cam.y - 0.3, cam.z), b = roomAt(focus.x, focus.y, focus.z), k = (a?.id || '') + '|' + (b?.id || ''); if (k === this.vk) return; this.vk = k; const s = new Set([...(a ? SEES[a.id] : []), ...(b ? SEES[b.id] : [])]), all = !a && !b, up = ['gallery', 'master', 'kids', 'bath', 'wrapping'].some((z) => s.has(z)), IN = { gw: 'gw', gm: 'gm', ge: 'ge', uw: 'uw', um: 'um', ue: 'ue', tree: 'tree' }; for (const m of this.group.children) { const z = m.userData.zone; m.visible = all || (z[0] === '*' ? s.has(IN[z.slice(1)] || z.slice(1)) || (z === '*gm' && s.has('st')) : s.has(z)); } }
   update(dt, t, p) {
-    const fl = 0.82 + 0.1 * Math.sin(t * 9.1) + 0.07 * Math.sin(t * 15.7 + 1) + 0.05 * Math.sin(t * 27.3 + 2); U.uFlick.value = fl; this.fire.intensity = (this.q.fireShadow ? 11 : 5) * fl; this.fire.visible = p.x < 0 && p.y < 3;
+    const fl = 0.82 + 0.1 * Math.sin(t * 9.1) + 0.07 * Math.sin(t * 15.7 + 1) + 0.05 * Math.sin(t * 27.3 + 2); U.uFlick.value = fl; const lit = p.x < 0 && p.y < 3; this.fire.intensity = lit ? (this.q.fireShadow ? 11 : 5) * fl : 0; if (this.q.fireShadow) this.fire.shadow.autoUpdate = lit;
     const up = p.y > F2 - 0.6, top = up ? F2 + 3.05 : p.y > 2.2 ? 6.4 : 3.12, S = (this.R * 2) / this.q.shadow, k = this.key; const x = Math.round(p.x / S / 4) * S * 4, z = Math.round(p.z / S / 4) * S * 4, y = up ? F2 : 0; k.target.position.set(x, y, z); const h = top - y; k.position.copy(this.dir).multiplyScalar(h / this.dir.y).add(k.target.position); k.shadow.camera.far = h / this.dir.y + 4; k.target.updateMatrixWorld(); k.updateMatrixWorld();
   }
 }

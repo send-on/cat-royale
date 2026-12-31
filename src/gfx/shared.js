@@ -12,8 +12,12 @@ float h12(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); retur
 float h13(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
 vec3 h33(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); return fract((p.xxy+p.yxx)*p.zyx); }
 float vn3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(h13(i),h13(i+vec3(1,0,0)),f.x),mix(h13(i+vec3(0,1,0)),h13(i+vec3(1,1,0)),f.x),f.y),mix(mix(h13(i+vec3(0,0,1)),h13(i+vec3(1,0,1)),f.x),mix(h13(i+vec3(0,1,1)),h13(i+vec3(1,1,1)),f.x),f.y),f.z); }
+float ok1(float c){ return (c>=0.&&c<5000.)?min(c,60.):0.; } vec3 ok3(vec3 c){ return vec3(ok1(c.r),ok1(c.g),ok1(c.b)); }
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
 `;
+// Plain mode, for graphics chips that cannot manage the baked light: even light and no 3D textures.
+export const safe = { plain: false };
+const PLAIN = `uniform float uAmb,uKeyK,uFlick;\nvoid volume(vec3 wp, vec3 n, out vec3 irr, out vec3 mean, out vec3 dir){ mean=vec3(.115,.088,.066)*uAmb; irr=mean*(.75+.35*n.y); dir=vec3(0.,.4,0.); }`;
 // Indirect light baked into a 3D grid. Each colour stores its average and its direction.
 export const VOLUME = /* glsl */`
 uniform highp sampler3D uVolR,uVolG,uVolB; uniform vec3 uVolMin,uVolSize,uVolN; uniform float uAmb,uKeyK,uFlick;
@@ -42,7 +46,7 @@ export function lit(mat, o = {}) {
       .replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color*=keyT;')
       .replace('vec3 irradiance = getAmbientLightIrradiance( ambientLightColor );', 'vec3 irradiance = vIrr*PI;');
     if (wrap) L = L.replace('vec3 keyT=vMean*uKeyK;', `vec3 keyT=vMean*uKeyK*1.0;`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; varying vec3 vWN; uniform float uTime,uCut,uFogD; uniform vec3 uCam,uFocus,uFogC;\n${NOISE}${VOLUME}${FROST}\n${fragPars}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; varying vec3 vWN; uniform float uTime,uCut,uFogD; uniform vec3 uCam,uFocus,uFogC;\n${NOISE}${safe.plain ? PLAIN : VOLUME}${FROST}\n${fragPars}`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${cut ? 'if(uCut>0.){ vec3 cd=uFocus-uCam; float cl=length(cd); cd/=cl; vec3 cq=vW-uCam; float ct=dot(cq,cd); float cr=length(cq-cd*ct); float ck=0.; if(ct<cl-.12&&vW.y>uFocus.y-.17) ck=smoothstep(.62,.34,cr)*smoothstep(cl-.12,cl-.4,ct); ck=max(ck,smoothstep(.75,.4,length(cq))); if(ck*uCut>ign(gl_FragCoord.xy)*.96+.02) discard; }' : ''}\n${first}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${albedo}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${rough}\n${frost ? 'float fz=frostAt(vW); if(fz>.001){ float fn=vn3(vW*9.)*.5+vn3(vW*31.)*.35+vn3(vW*90.)*.15; float fk=smoothstep(.62-fz*.55,.9-fz*.45,fn+fz*.12)*fz; float up=.55+.45*smoothstep(-.2,.8,normalize(vWN).y); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.76,.92),fk*up*.82); roughnessFactor=mix(roughnessFactor,.32,fk*.6); }' : ''}`)
@@ -53,14 +57,14 @@ export function lit(mat, o = {}) {
         + '\n#if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )\n{ float oc=clamp(dot(vMean,vec3(.3,.5,.2))*2.6,.02,1.4); radiance*=oc; clearcoatRadiance*=oc; }\n#endif')
       .replace('#include <opaque_fragment>', `{ vec3 V=normalize(uCam-vW); float fr=pow(1.-clamp(dot(wN,V),0.,1.),3.2); outgoingLight+=fr*(vMean*(.4+diffuseColor.rgb)+max(vec3(0.),vDir*vMean))*${rim.toFixed(3)}*(.55+.45*wN.y);
         ${frost ? 'float fe=frostEdge(vW)*(.6+.4*sin(uTime*3.+vW.y*4.)); outgoingLight+=vec3(.12,.42,.9)*fe*.35; outgoingLight=mix(outgoingLight,outgoingLight*vec3(.72,.92,1.25),frostAt(vW)*.55);' : ''} }
-        #include <opaque_fragment>\n{ float fd=length(vW-uCam); gl_FragColor.rgb=mix(uFogC,gl_FragColor.rgb,exp(-fd*fd*uFogD*uFogD-fd*uFogD*.35)); }`);
+        #include <opaque_fragment>\n{ float fd=length(vW-uCam); gl_FragColor.rgb=mix(uFogC,gl_FragColor.rgb,exp(-fd*fd*uFogD*uFogD-fd*uFogD*.35)); gl_FragColor.rgb=ok3(gl_FragColor.rgb); }`);
   };
-  const k = 'cr|' + key + '|' + [vertPars, vert, vertEnd, fragPars, first, albedo, rough, normal, emissive].map((x) => x.length).join(',') + rim + cut + frost;
+  const k = 'cr|' + (safe.plain ? 'p' : '') + key + '|' + [vertPars, vert, vertEnd, fragPars, first, albedo, rough, normal, emissive].map((x) => x.length).join(',') + rim + cut + frost;
   mat.customProgramCacheKey = () => k; return mat;
 }
 const quad = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)), null); quad.frustumCulled = false;
 const qs = new THREE.Scene(), qc = new THREE.Camera(); qs.add(quad); qs.matrixWorldAutoUpdate = false;
 export const pass = (frag, uniforms = {}, opts = {}) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, toneMapped: false, uniforms: { ...U, ...uniforms }, ...opts,
-  vertexShader: 'out vec2 vUv; void main(){ vUv=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: `precision highp float; precision highp sampler3D;\nuniform float uTime;\n${NOISE}\nin vec2 vUv; layout(location=0) out vec4 o;\n${frag}` });
+  vertexShader: 'out vec2 vUv; void main(){ vUv=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: `precision highp float; precision highp sampler2D; precision highp sampler3D;\nuniform float uTime;\n${NOISE}\nin vec2 vUv; layout(location=0) out vec4 o;\n${frag}` });
 export function draw(r, mat, target) { quad.material = mat; const a = r.autoClear; r.autoClear = false; r.setRenderTarget(target); r.render(qs, qc); r.autoClear = a; }
 export const rt = (w, h, o = {}) => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false, ...o });

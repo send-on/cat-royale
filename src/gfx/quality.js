@@ -13,6 +13,6 @@ export function guessLevel(params, saved) {
   return cores >= 8 ? 'high' : 'medium';
 }
 export class Governor {
-  constructor() { this.scale = 1; this.t = 0; this.n = 0; this.cool = 1; }
-  tick(dt) { this.t += dt; this.n++; if (this.t < 0.8) return false; const fps = this.n / this.t; this.t = this.n = 0; if (this.cool > 0) { this.cool--; return false; } const s = this.scale; if (fps < 44) this.scale = Math.max(0.5, s * (fps < 28 ? 0.8 : 0.9)); else if (fps > 57 && s < 1) this.scale = Math.min(1, s * 1.05); if (Math.abs(s - this.scale) > 0.01) { this.cool = 2; return true; } return false; }
+  constructor() { this.scale = 1; this.t = 0; this.n = 0; this.cool = 1; this.slow = 0; }
+  tick(dt) { this.t += dt; this.n++; if (this.t < 0.8) return false; const fps = this.n / this.t; this.t = this.n = 0; if (this.cool > 0) { this.cool--; return false; } const s = this.scale; if (fps < 34 && s <= 0.62) { if (++this.slow === 4) this.onSlow?.(); } else this.slow = Math.max(0, this.slow - 1); if (fps < 44) this.scale = Math.max(0.5, s * (fps < 28 ? 0.8 : 0.9)); else if (fps > 57 && s < 1) this.scale = Math.min(1, s * 1.05); if (Math.abs(s - this.scale) > 0.01) { this.cool = 2; return true; } return false; }
 }
