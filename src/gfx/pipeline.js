@@ -49,10 +49,10 @@ export class Pipeline {
       vec3 enc(vec3 c){ return mix(c*12.92,1.055*pow(max(c,vec3(1e-5)),vec3(1./2.4))-.055,step(.0031308,c)); }
       float lm(vec3 c){ return sqrt(dot(min(c,vec3(3.)),vec3(.3,.59,.11))); }
       vec3 src(vec2 u){ vec3 c=uJoined>.5?ok3(texture(uC,u).rgb):join(u); return c; }
-      void main(){ vec2 q=(vUv-.5)*vec2(uAsp,1.)/max(1.,uAsp*.7); float r=length(q); vec2 u=vUv; float ice=0.;
+      void main(){ vec2 q=(vUv-.5)*vec2(uAsp,1.)/max(1.,uAsp*.7); float r=length(q); vec2 u=vUv, fd=vec2(0.); float ice=0.;
         if(uCold>.01){ vec2 p=vUv*vec2(uAsp,1.); float n=vn3(vec3(p*7.,1.))*.5+vn3(vec3(p*21.,2.))*.3+vn3(vec3(p*60.,3.))*.2; ice=smoothstep(1.02-uCold*.42,1.3-uCold*.3,r*1.25+n*.62)*uCold; u+=(n-.5)*.03*ice; }
-        if(uFxaa>.5){ float a=lm(ok3(texture(uA,u+vec2(-.5,-.5)*uPx).rgb)),b=lm(ok3(texture(uA,u+vec2(.5,-.5)*uPx).rgb)),c2=lm(ok3(texture(uA,u+vec2(-.5,.5)*uPx).rgb)),d=lm(ok3(texture(uA,u+vec2(.5,.5)*uPx).rgb)); float mx=max(max(a,b),max(c2,d)),mn=min(min(a,b),min(c2,d)); if(mx-mn>max(.05,mx*.14)){ vec2 g=vec2((c2+d)-(a+b),(a+c2)-(b+d)); g=g/(min(abs(g.x),abs(g.y))+.05); u+=clamp(g,-1.,1.)*uPx*.5*(fract(dot(floor(gl_FragCoord.xy),vec2(.5)))>.25?.5:-.5); } }
-        vec3 c=src(u);
+        if(uFxaa>.5){ float a=lm(ok3(texture(uA,u+vec2(-.5,-.5)*uPx).rgb)),b=lm(ok3(texture(uA,u+vec2(.5,-.5)*uPx).rgb)),c2=lm(ok3(texture(uA,u+vec2(-.5,.5)*uPx).rgb)),d=lm(ok3(texture(uA,u+vec2(.5,.5)*uPx).rgb)); float mx=max(max(a,b),max(c2,d)),mn=min(min(a,b),min(c2,d)); if(mx-mn>max(.05,mx*.14)){ vec2 g=vec2((c2+d)-(a+b),(a+c2)-(b+d)); g=g/(min(abs(g.x),abs(g.y))+.05); fd=clamp(vec2(-g.y,g.x),-1.5,1.5)*uPx*.5; } }
+        vec3 c=dot(fd,fd)>0.?(src(u-fd*.6)+src(u+fd*.6))*.5:src(u);
         if(uDofK>0.){ vec4 b=texture(uD,u); c=mix(c,ok3(b.rgb),smoothstep(.08,.4,b.a)*uDofK); }
         if(uLens>.5){ vec2 ca=(vUv-.5)*r*r*(.0034+uRush*.008); c.r=mix(c.r,src(u+ca).r,.8); c.b=mix(c.b,src(u-ca).b,.8); }
         if(uRush>.02){ vec2 dv=(vUv-.5)*smoothstep(.12,.8,r)*uRush*.07; float jt=ign(gl_FragCoord.xy); for(float i=1.;i<6.;i++) c+=src(u-dv*(i-jt)*.3); c/=6.; }
