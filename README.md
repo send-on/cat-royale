@@ -21,6 +21,22 @@ Nobody sits out. A pet that is knocked out comes back as a see-through ghost (`s
 
 A mode of its own, alone or with friends. The star falls off the tree into the middle of the level. Whoever holds it glows, runs slower and collects seconds, and the first to a minute in all wins. Nobody is out: a boxed pet is back after a few seconds. A match lasts four minutes at most. Rules are in `src/game/star.js`, and `MODE=star node tools/sim-test.mjs` plays some.
 
+## Christmas Eve
+
+A short story for one player, next to the other two modes in the menu. One small pet walks from the cold street to the fire in five chapters. Each one sends you looking for something (lanterns, sparks, room bells, wind-up keys, charging docks) while little troublemakers get in the way, and ends with a boss:
+
+| Chapter | Place | Boss |
+| --- | --- | --- |
+| The cold street | City | The Big Plow, which crashes if you dodge it |
+| Through the pines | Forest | a snowman that throws and stomps, and loses its bottom |
+| No pets allowed | Hotel | a nutcracker with a band of tin soldiers |
+| Toys in the attic | House, upstairs | a jack in the box that hides in one of three boxes |
+| The warm spot | House | The Dustroyer, a runaway robot vacuum |
+
+Falling over costs nothing but a paw: a second try starts at the boss, a little weaker each time. Chapters give one to three paws and can be played again. The story always looks like Christmas, whatever the season, and the menu goes back to your own place and season afterwards. It runs on the device alone and sends nothing.
+
+The rules are in `src/game/story.js`, the pages and cameras in `src/game/tale.js`, what you see in `src/game/storyview.js` and `src/gfx/foes.js`. `node tools/story-test.mjs 0 2 housecat bowser` lets a simple computer player try every chapter. `?mode=story&nogl=1&boss=1` (or `&sheet=won`) shows the screens without a picture.
+
 ## Places
 
 Each level is one file in `src/world/places/` that builds itself and describes its rooms. It is loaded only when it is picked, together with its baked light (`public/light-<level>.pack`). Data files are fetched with a stamp of their contents, so a browser never mixes an old file with new code.
