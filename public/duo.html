@@ -1,0 +1,2 @@
+<!doctype html><meta charset="utf-8"><title>Two players</title><style>body{margin:0;display:flex;height:100vh;background:#000}iframe{flex:1;border:0;margin:1px}</style>
+<script>const q=new URLSearchParams(location.search),n=+(q.get('n')||2);for(let i=0;i<n;i++){const f=document.createElement('iframe');const p=new URLSearchParams(q);p.delete('n');f.src='/?'+p;f.title='Player '+(i+1);document.body.append(f)}</script>
