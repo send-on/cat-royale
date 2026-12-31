@@ -1,4 +1,4 @@
-import { Kit } from '../kit.js'; import { World } from '../collide.js'; import { rng } from '../../core/math.js'; import * as F from '../furniture.js'; import * as X from '../christmas.js'; import { builder } from '../builder.js';
+import { SE } from '../season.js'; import { Kit } from '../kit.js'; import { World } from '../collide.js'; import { rng } from '../../core/math.js'; import * as F from '../furniture.js'; import * as X from '../christmas.js'; import { builder } from '../builder.js';
 // The plan. x runs west to east, z north to south, metres. Ground floor at 0, upper floor at 3.5.
 // Ground: living room (double height), dining room, hall with the stairs, kitchen, playroom.
 // Upper:  gallery and landing round the void, main bedroom, kids' room, bathroom, wrapping room.
@@ -10,7 +10,7 @@ const ROOMS = [
 const VOID = { x0: -10, x1: -4.2, z0: -7, z1: 0.2 };
 
 export function build(detail = 1) {
-  const W = new World(), K = new Kit(W, detail), H = { world: W, kit: K, spawns: [], presents: [], loot: [], props: [], tree: null, emit: [], anims: [], windows: [], warm: [] }; K.H = H; const r = (K.r = rng(2024));
+  const W = new World(), K = new Kit(W, detail), H = { world: W, kit: K, spawns: [], presents: [], loot: [], props: [], tree: null, emit: [], anims: [], windows: [], warm: [] }; K.H = H; K.turf = SE.n > 1; const r = (K.r = rng(2024));
   const { wall, slab, win, door } = builder(K, W, H);
   const pL = ['paperLiving', 0xffffff, 0x33493c, 'panel'], pD = ['paperDining', 0xffffff, 0x6a3a38, 'panel'], pH = ['paperHall', 0xffffff, 0xb8aa90, 'panel'], pK = ['paint', 0xdfe3d2, 0xc4c8b6, 'bare2'], pP = ['paint', 0xe7c98f, 0xc9ac78, 'panel'], pM = ['paperMaster', 0xffffff, 0x46506c, 'panel'], pC = ['paperKids', 0xffffff, 0x8aa2b0, 'panel'], pB = ['subway', 0xffffff, 0xd8d4c8, 'bare2'], pW = ['paperWrap', 0xffffff, 0xb99a80, 'panel'];
   // ---------- ground floor

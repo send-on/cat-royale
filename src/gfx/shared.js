@@ -5,10 +5,11 @@ export const U = {
   uVolR: { value: null }, uVolG: { value: null }, uVolB: { value: null }, uVolMin: { value: new THREE.Vector3(-10.4, 0.05, -7.4) }, uVolSize: { value: new THREE.Vector3(1, 1, 1) }, uVolN: { value: new THREE.Vector3(1, 1, 1) },
   uAmb: { value: 3.7 }, uKeyK: { value: 2.8 }, uFlick: { value: 1 }, uFrostC: { value: new THREE.Vector4(0, 0, 99, 0) }, uFrostY: { value: new THREE.Vector4(-10, 20, 0, 0) },
   uDet: { value: null }, uWn: { value: 0 }, uWa: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, uWb: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) },
-  uPaint: { value: 0 }, uPaintK: { value: 1.7 }, uVeil: { value: new THREE.Color(0.1, 0.15, 0.28) },
+  uSea: { value: 0 }, uColdC: { value: new THREE.Color(0.16, 0.46, 1) }, uPaint: { value: 0 }, uPaintK: { value: 1.7 }, uVeil: { value: new THREE.Color(0.1, 0.15, 0.28) },
   uFogC: { value: new THREE.Color(0x141a2b) }, uFogD: { value: 0.012 }, uFl: { value: 3.5 }, uTop: { value: 6.95 }, uMeter: { value: new THREE.Vector2(0.085, 0.74) },
 };
 export const NOISE = /* glsl */`
+uniform float uSea;
 float h11(float p){ p=fract(p*.1031); p*=p+33.33; p*=p+p; return fract(p); }
 float h12(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float h13(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
@@ -32,7 +33,7 @@ void volume(vec3 wp, vec3 n, out vec3 irr, out vec3 mean, out vec3 dir){
 }`;
 // The frozen part of the house: a cold blue bloom of frost outside the warm circle.
 export const FROST = /* glsl */`
-uniform vec4 uFrostC, uFrostY;
+uniform vec4 uFrostC, uFrostY; uniform vec3 uColdC;
 float frostAt(vec3 p){ float d=length(p.xz-uFrostC.xy)-uFrostC.z; float a=smoothstep(-.05,.9,d); float y=max(smoothstep(uFrostY.x+.2,uFrostY.x-.3,p.y),smoothstep(uFrostY.y-.2,uFrostY.y+.3,p.y)); return max(a,y)*uFrostC.w; }
 float frostEdge(vec3 p){ float d=length(p.xz-uFrostC.xy)-uFrostC.z; return exp(-d*d*9.)*uFrostC.w*(1.-max(smoothstep(uFrostY.x+.2,uFrostY.x-.3,p.y),smoothstep(uFrostY.y-.2,uFrostY.y+.3,p.y))); }`;
 
@@ -58,14 +59,14 @@ export function lit(mat, o = {}) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; varying vec3 vWN; uniform float uTime,uCut,uFogD,uFl; uniform vec3 uCam,uFocus,uFogC; ${dl ? 'varying vec3 vO; uniform sampler2D uDet;' : ''} vec4 dt1,dt2; vec3 dtA,dtB; float dtK,dtW;\n${NOISE}${safe.plain ? PLAIN : VOLUME}${FROST}\n${fragPars}`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${cut ? 'if(uCut>0.){ vec3 cd=uFocus-uCam; float cl=length(cd); cd/=cl; vec3 cq=vW-uCam; float ct=dot(cq,cd); float cr=length(cq-cd*ct); float ck=0.; if(ct<cl-.12&&vW.y>uFocus.y-.17) ck=smoothstep(.62,.34,cr)*smoothstep(cl-.12,cl-.4,ct); ck=max(ck,abs(vWN.y)<.5?smoothstep(1.05,.65,length(cq)):smoothstep(.75,.4,length(cq))); if(ck*uCut>ign(gl_FragCoord.xy)*.96+.02) discard; }' : ''}\n${first}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${dl ? DET(dl, det) : ''}\n${albedo}`)
-      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${dl ? 'roughnessFactor=clamp(roughnessFactor*(.62+.76*dt2.b)+(dt1.a-.5)*.16+dtW*.22,.035,1.);' : ''}\n${rough}\n${frost ? 'float fz=frostAt(vW); if(fz>.001){ float fn=vn3(vW*9.)*.5+vn3(vW*31.)*.35+vn3(vW*90.)*.15; float fk=smoothstep(.62-fz*.55,.9-fz*.45,fn+fz*.12)*fz; float up=.55+.45*smoothstep(-.2,.8,normalize(vWN).y); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.76,.92),fk*up*.82); roughnessFactor=mix(roughnessFactor,.32,fk*.6); }' : ''}`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${dl ? 'roughnessFactor=clamp(roughnessFactor*(.62+.76*dt2.b)+(dt1.a-.5)*.16+dtW*.22,.035,1.);' : ''}\n${rough}\n${frost ? 'float fz=frostAt(vW); if(fz>.001){ float fn=vn3(vW*9.)*.5+vn3(vW*31.)*.35+vn3(vW*90.)*.15; float fk=smoothstep(.62-fz*.55,.9-fz*.45,fn+fz*.12)*fz; float up=.55+.45*smoothstep(-.2,.8,normalize(vWN).y); diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.80),uColdC,.28),fk*up*(uSea>1.5?.42:.82)); roughnessFactor=mix(roughnessFactor,.32,fk*.6); }' : ''}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${dl > 1 ? 'normal=normalize(normal+mat3(viewMatrix)*(dtA*(dt1.r-.5)+dtB*(dt1.g-.5))*dtK);' : ''}\n${normal}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${emissive}\n${sss ? `{ vec3 bi,bm,bd; volume(vW,-normalize(vWN),bi,bm,bd); totalEmissiveRadiance+=diffuseColor.rgb*bi*${sss.toFixed(3)}; }` : ''}`)
       .replace('#include <lights_fragment_begin>', L)
       .replace('#include <lights_fragment_maps>', THREE.ShaderChunk.lights_fragment_maps.replace('iblIrradiance += getIBLIrradiance( geometryNormal );', '')
         + '\n#if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )\n{ float oc=clamp(dot(vMean,vec3(.3,.5,.2))*2.6,.02,1.4); oc=mix(1.,oc,.4); radiance*=oc; clearcoatRadiance*=oc; }\n#endif')
       .replace('#include <opaque_fragment>', `{ vec3 V=normalize(uCam-vW); float fr=pow(1.-clamp(dot(wN,V),0.,1.),3.2); outgoingLight+=fr*(vMean*(.4+diffuseColor.rgb)+max(vec3(0.),vDir*vMean))*${rim.toFixed(3)}*(.55+.45*wN.y);
-        ${frost ? 'float fe=frostEdge(vW)*(.6+.4*sin(uTime*3.+vW.y*4.)); outgoingLight+=vec3(.12,.42,.9)*fe*.35; outgoingLight=mix(outgoingLight,outgoingLight*vec3(.72,.92,1.25),frostAt(vW)*.55);' : ''} }
+        ${frost ? 'float fe=frostEdge(vW)*(.6+.4*sin(uTime*3.+vW.y*4.)); outgoingLight+=uColdC*.92*fe*.35; outgoingLight=mix(outgoingLight,outgoingLight*(vec3(.62)+uColdC*.66),frostAt(vW)*.55);' : ''} }
         ${dl ? 'outgoingLight*=.9+.1*smoothstep(.2,.6,dt1.a);' : ''}\n#include <opaque_fragment>\n{ float fd=length(vW-uCam); gl_FragColor.rgb=mix(uFogC,gl_FragColor.rgb,exp(-fd*fd*uFogD*uFogD-fd*uFogD*.35)); gl_FragColor.rgb=ok3(gl_FragColor.rgb); ${mat.transparent ? '' : `float gl=1.-roughnessFactor; gl_FragColor.a=1.-${det ? 'clamp(gl*gl*1.25,0.,.9)*smoothstep(.09,.0,length(fwidth(vWN)))' : '0.'};`} }`);
   };
   const k = 'cr|' + (safe.plain ? 'p' : '') + key + '|' + [vertPars, vert, vertEnd, fragPars, first, albedo, rough, normal, emissive].map((x) => x.length).join(',') + rim + cut + frost;

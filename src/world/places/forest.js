@@ -1,4 +1,4 @@
-import * as THREE from 'three'; import { Kit } from '../kit.js'; import { World } from '../collide.js'; import { rng, smooth, clamp, TAU } from '../../core/math.js'; import * as F from '../furniture.js'; import * as X from '../christmas.js'; import * as Q from '../parts.js'; import * as O from '../outdoor.js'; import { needs } from '../../gfx/paint2.js';
+import { SE } from '../season.js'; import * as THREE from 'three'; import { Kit } from '../kit.js'; import { World } from '../collide.js'; import { rng, smooth, clamp, TAU } from '../../core/math.js'; import * as F from '../furniture.js'; import * as X from '../christmas.js'; import * as Q from '../parts.js'; import * as O from '../outdoor.js'; import { needs } from '../../gfx/paint2.js';
 // The snowy forest. One floor of rolling ground: a frozen pond with a creek, a cabin, a tree house in an old oak,
 // a snow fort, a lookout hill, a campfire, and one tree dressed for Christmas in a hollow of its own.
 const { P, loot, gift, spawn, mug } = F, { GOLD, BRASS, IRON, RED, GREEN, WAL, DARK, OAK } = Q, EXT = { x0: -15, x1: 15, z0: -11, z1: 11 };
@@ -10,7 +10,7 @@ const height = (x, z) => { let h = 0.34 + (O.vnoise(x * 0.22 + 9, z * 0.22 + 4) 
 const T = O.terrain(-26, -22, 26, 22, height), raw = T.hf, G = (x, z) => Math.max(0.026, raw(x, z));
 
 export function build(detail = 1) {
-  const W = new World(), K = new Kit(W, detail), H = { world: W, kit: K, spawns: [], presents: [], loot: [], props: [], tree: null, emit: [], anims: [], windows: [], warm: [], bells: [] }; K.H = H; const r = (K.r = rng(4242)); W.hf = raw; W.land = { soft: 0, ground: 1, y1: 0 };
+  const W = new World(), K = new Kit(W, detail), H = { world: W, kit: K, spawns: [], presents: [], loot: [], props: [], tree: null, emit: [], anims: [], windows: [], warm: [], bells: [] }; K.H = H; K.turf = SE.n > 1; const r = (K.r = rng(4242)); W.hf = raw; W.land = { soft: 0, ground: 1, y1: 0 };
   // the land itself, with trodden paths and blue shade under the trees
   K.zone = 'land'; const trees = []; const tint = (x, z) => { const p = Math.min(O.onLine(x, z, PATH) - 0.1, O.onLine(x, z, PATH2), O.onLine(x, z, PATH3) + 0.1), c = Math.hypot(x + 2.6, z - 3.4), t = Math.max(smooth(1.0, 0.25, p) * 0.75, smooth(2.6, 1.3, c) * 0.9, smooth(3.3, 1.5, Math.hypot(x - tree.x, z - tree.z)) * 0.55, smooth(0.6, 0.2, Math.max(Math.abs(x - 9.8) - 2.2, Math.abs(z - 6.8) - 1.7)) * 0.8); let s = 1; for (const q of trees) { const d = Math.hypot(x - q[0], z - q[1]); if (d < q[2]) s = Math.min(s, 0.62 + 0.38 * (d / q[2])); } return [t, s * (0.93 + O.vnoise(x, z) * 0.1)]; };
   // where the spruces stand: a wall of them round the edge, clumps inside
