@@ -36,7 +36,7 @@ export class UI {
   say(html, me) { const p = document.createElement('p'); p.innerHTML = html; if (me) p.className = 'me'; this.feed.append(p); while (this.feed.children.length > 4) this.feed.firstChild.remove(); setTimeout(() => { p.style.opacity = 0; setTimeout(() => p.remove(), 400); }, 4800); }
   fps(a, b = '') { if (!a && !this.fpsE) return; if (!this.fpsE) { this.fpsE = document.createElement('div'); this.fpsE.className = 'fps'; this.r.append(this.fpsE); } this.fpsE.hidden = !a; this.fpsE.textContent = a ? a + '\n' + b : ''; }
   notice(t) { if (!t && !this.noteE) return; if (!this.noteE) { this.noteE = document.createElement('div'); this.noteE.className = 'notice'; this.noteE.setAttribute('role', 'status'); this.r.append(this.noteE); } this.noteE.hidden = !t; this.noteE.textContent = t; }
-  friends(f) { const b = h('<button class="alt friends">Play with friends</button>'); b.onclick = f; this.card.querySelector('.go').before(b); }
+  friends(f) { const b = h('<button class="alt friends">Play with friends</button>'); b.onclick = f; const g = this.card.querySelector('.go'), w = h('<div class="acts"></div>'); g.before(w); w.append(b, g); }
   toast(big, sub = '', t = 2.6) { const e = this.toastE; e.innerHTML = `${big ? `<div class="big">${big}</div>` : ''}${sub ? `<p>${sub}</p>` : ''}`; e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); this.tt = t; }
   tip(html) { this.tipE.hidden = !html; if (html) { this.tipE.innerHTML = html; } }
   sheet(html) { this.closeSheet(); const s = h(`<div class="sheet"><div class="box">${html}</div></div>`); this.r.append(s); this.sh = s; return s; } closeSheet() { this.sh?.remove(); this.sh = null; }
