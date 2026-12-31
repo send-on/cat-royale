@@ -50,7 +50,7 @@ export function lit(mat, o = {}) {
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; varying vec3 vWN; ${dl || look.on ? 'varying vec3 vO;' : ''} uniform float uTime; uniform vec3 uCam;\n${vertPars}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${vert}`)
       .replace('#include <project_vertex>', `${vertEnd}\n#include <project_vertex>\n{ vec4 w4=vec4(transformed,1.); vec3 n4=objectNormal;\n#ifdef USE_INSTANCING\nw4=instanceMatrix*w4; n4=mat3(instanceMatrix)*n4;\n#endif\n${dl || look.on ? 'vO=transformed;' : ''} vW=(modelMatrix*w4).xyz; vWN=mat3(modelMatrix)*n4; }`);
-    if (look.on) { if (o.paint?.vert) s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n${o.paint.vert}`); return look.paint(s, o, mat); }
+    if (look.on) { if (o.paint?.vert) s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n${o.paint.vert}`); if (o.paint?.lift) s.vertexShader = s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>\n{ float lf=${o.paint.lift}; if(lf>0.){ vec4 q=mvPosition; q.xyz*=1.-lf/max(.05,-q.z); q=projectionMatrix*q; gl_Position.z=q.z/q.w*gl_Position.w; } }`); return look.paint(s, o, mat); }
     let L = THREE.ShaderChunk.lights_fragment_begin
       .replace('IncidentLight directLight;', 'IncidentLight directLight; vec3 vIrr,vMean,vDir; vec3 wN=normalize(geometryNormal*mat3(viewMatrix)); volume(vW,wN,vIrr,vMean,vDir); vec3 keyT=vMean*uKeyK;')
       .replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color*=keyT;')

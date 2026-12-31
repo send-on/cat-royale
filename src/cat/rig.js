@@ -1,4 +1,4 @@
-import * as THREE from 'three'; import { look } from '../gfx/shared.js'; import { BUILDS, BONES, B, joints } from './shape.js'; import { NB, LIDU, LIDD, eyeInfo } from './mesh.js'; import { clamp, lerp, smooth, damp, Spring, TAU } from '../core/math.js';
+import * as THREE from 'three'; import { BUILDS, BONES, B, joints } from './shape.js'; import { NB, LIDU, LIDD, eyeInfo } from './mesh.js'; import { clamp, lerp, smooth, damp, Spring, TAU } from '../core/math.js';
 // Procedural cat motion. Every frame the pose is worked out from what the cat is doing:
 // feet follow a walk, trot or gallop and reach the floor with inverse kinematics.
 const V3 = () => new THREE.Vector3(), Q4 = () => new THREE.Quaternion();
@@ -9,12 +9,13 @@ const EARS = [['earL', 1], ['earR', -1]];
 const LEGS = ['fl', 'fr', 'hl', 'hr'];
 export class Rig {
   constructor(build, kink = 0) {
-    this.b = BUILDS[build]; this.J = joints(this.b); this.kink = kink; this.R = {}; for (const k in this.J) this.R[k] = new THREE.Vector3(...this.J[k]);
-    this.P = BONES.map((n) => this.R[n].clone()); this.Q = BONES.map(() => Q4()); this.S = new Float32Array(NB).fill(1); this.E = eyeInfo(this.b);
+    this.kink = kink; this.build(build); this.P = BONES.map((n) => this.R[n].clone()); this.Q = BONES.map(() => Q4()); this.S = new Float32Array(NB).fill(1);
     const bones = Array.from({ length: NB }, () => new THREE.Bone()); this.skeleton = new THREE.Skeleton(bones); this.skeleton.computeBoneTexture(); this.skeleton.update = () => { this.skeleton.boneTexture.needsUpdate = true; };
     this.phase = Math.random(); this.t = Math.random() * 50; this.sq = new Spring(260, 15); this.lean = new Spring(90, 13); this.pit = new Spring(110, 13); this.tail = Array.from({ length: 6 }, () => ({ y: new Spring(60, 9), p: new Spring(70, 10) })); this.w = { crouch: 0, air: 0, run: 0, loaf: 0, sit: 0, lie: 0, stun: 0, charge: 0 }; this.look = { y: 0, p: 0 }; this.blink = 0; this.nextBlink = 1 + Math.random() * 4; this.lid = 0.2; this.feet = LEGS.map(() => V3()); this.puff = 0; this.earB = 0; this.slit = 0.4;
     this.head = new THREE.Matrix4(); this.neckM = new THREE.Matrix4(); this.chestM = new THREE.Matrix4();
   }
+  // takes on another body, in the middle of whatever the cat is doing
+  build(name) { this.b = BUILDS[name]; this.J = joints(this.b); this.R = {}; for (const k in this.J) this.R[k] = new THREE.Vector3(...this.J[k]); this.E = eyeInfo(this.b); this.lr = this.rl = this.rr = null; }
   // s: speed, vy, grounded, turn, crouch, charge, swipe {hand,t}, pounce, flop, stun, sit, loaf, lookY, lookP, anger, fear, happy, squash impulse
   update(dt, s) {
     dt = Math.min(dt, 0.05); const w = this.w, b = this.b, R = this.R; this.t += dt; const t = this.t;
@@ -25,7 +26,7 @@ export class Rig {
     const flex = Math.sin(ph) * gal * w.air ** 0 * (1 - w.air), bob = Math.sin(ph * 2) * 0.012 * trot * (1 - gal) + Math.sin(ph * 2 + 0.7) * 0.004 * (1 - trot) * (1 - still), breathe = Math.sin(t * 1.9) * 0.0035 * (still + 0.3);
     const wig = w.charge * Math.sin(t * 21) * 0.024, hip = this.P[B.hips], ch = this.P[B.chest];
     hip.copy(R.hips); ch.copy(R.chest); hip.y += bob + breathe * 0.4 - low * 0.21 + flex * 0.035; ch.y += -bob * 0.6 + breathe - low * 0.23 - flex * 0.03; hip.x += wig; hip.z += flex * 0.055 - gal * 0.02; ch.z += -flex * 0.05 + gal * 0.03;
-    hip.y += w.charge * 0.075; ch.y -= w.charge * 0.03; if (w.sit > 0.01) { hip.y -= 0.21 * w.sit; hip.z += 0.09 * w.sit; ch.y += 0.045 * w.sit; ch.z -= 0.05 * w.sit; }
+    hip.y += w.charge * 0.075; ch.y -= w.charge * 0.03; if (w.sit > 0.01) { hip.y -= 0.21 * w.sit; hip.z += 0.09 * w.sit; ch.y += (b.cute ? 0.012 : 0.045) * w.sit; ch.z -= 0.05 * w.sit; }
     let rear = 0; const sw = s.swipe; if (sw) { const e = Math.sin(Math.min(1, sw.t * 1.25) * Math.PI); rear = e * (sw.big ? 0.7 : 0.3); ch.y += e * (sw.big ? 0.11 : 0.045); ch.z += e * 0.035; hip.y -= e * 0.03; }
     const vy = s.vy || 0, ap = clamp(vy * 0.085, -0.5, 0.55) * w.air; { const c = Math.cos(ap), sn = Math.sin(ap); for (const p of [hip, ch]) { const y = p.y - 0.37, z = p.z; p.y = 0.37 + y * c + z * sn; p.z = z * c - y * sn; } }
     const sy = 1 + clamp(sq, -0.34, 0.34); hip.y *= sy; ch.y *= sy;
@@ -39,10 +40,10 @@ export class Rig {
     // neck and head
     this.look.y = damp(this.look.y, clamp(s.lookY || 0, -1.1, 1.1) * (1 - w.lie), 9, dt); this.look.p = damp(this.look.p, clamp(s.lookP || 0, -0.7, 0.7), 9, dt); const nod = Math.sin(ph * 2 + 1) * 0.045 * (1 - still) * (1 - gal * 0.4), hl = w.loaf * 0.35 + low * 0.3;
     const neck = this.P[B.neck], head = this.P[B.head]; neck.copy(R.neck).sub(R.chest).applyQuaternion(qc).add(ch); const qk = this.Q[B.neck].copy(qB).multiply(qn().setFromEuler(eu(gal * 0.32 + low * 0.5 - this.look.p * 0.4 - rear * 0.2 + w.stun * Math.sin(t * 7) * 0.15, this.look.y * 0.45, 0, 'YXZ')));
-    head.copy(R.head).sub(R.neck).applyQuaternion(qk).add(neck); head.y -= hl * 0.02; const qH = this.Q[B.head].setFromEuler(eu(-this.look.p + nod - ap * 0.35 + w.stun * 0.2 + gal * 0.06, this.look.y + yawB * 0.4 + w.stun * Math.sin(t * 5) * 0.35, roll * 0.55 + w.stun * Math.sin(t * 5 + 1) * 0.3 + (s.tilt || 0), 'YXZ'));
-    const hs = look.on ? 1.14 : 1; this.S[B.head] = hs * (1 + clamp(-sq * 0.12, -0.05, 0.05)); this.S[B.jaw] = this.S[B.earL] = this.S[B.earR] = hs;
-    const jw = this.P[B.jaw]; jw.copy(R.jaw).sub(R.head).multiplyScalar(hs).applyQuaternion(qH).add(head); this.Q[B.jaw].copy(qH);
-    this.earB = damp(this.earB, Math.max(s.anger || 0, s.fear || 0, gal * 0.6), 9, dt); for (const [n, sd] of EARS) { const e = this.P[B[n]]; e.set(sd * 0.0425 * b.head * hs, 0.043 * b.head * hs, -0.006 * hs).applyQuaternion(qH).add(head); const tw = Math.max(0, Math.sin(t * 0.9 + sd * 2) - 0.93) * 6 * Math.sin(t * 40); this.Q[B[n]].copy(qH).multiply(qn().setFromEuler(eu(-this.earB * 0.75, sd * this.earB * 0.8 + tw * 0.2, -sd * this.earB * 0.55))); }
+    head.copy(R.head).sub(R.neck).applyQuaternion(qk).add(neck); head.y -= hl * 0.02; if (b.cute) { head.y += 0.036 * w.sit; head.z += 0.05 * w.sit; } const qH = this.Q[B.head].setFromEuler(eu(-this.look.p + nod - ap * 0.35 + w.stun * 0.2 + gal * 0.06, this.look.y + yawB * 0.4 + w.stun * Math.sin(t * 5) * 0.35, roll * 0.55 + w.stun * Math.sin(t * 5 + 1) * 0.3 + (s.tilt || 0), 'YXZ'));
+    this.S[B.head] = (1 + clamp(-sq * 0.12, -0.05, 0.05));
+    const jw = this.P[B.jaw]; jw.copy(R.jaw).sub(R.head).applyQuaternion(qH).add(head); this.Q[B.jaw].copy(qH);
+    this.earB = damp(this.earB, Math.max(s.anger || 0, s.fear || 0, gal * 0.6), 9, dt); for (const [n, sd] of EARS) { const e = this.P[B[n]]; e.set(sd * (b.earX || 0.0425) * b.head, (b.earY || 0.043) * b.head, -0.006).applyQuaternion(qH).add(head); const tw = Math.max(0, Math.sin(t * 0.9 + sd * 2) - 0.93) * 6 * Math.sin(t * 40); this.Q[B[n]].copy(qH).multiply(qn().setFromEuler(eu(-this.earB * 0.75, sd * this.earB * 0.8 + tw * 0.2, -sd * this.earB * 0.55))); }
     // tail: a chain with a mind of its own
     this.puff = damp(this.puff, Math.max(s.fear || 0, (s.anger || 0) * 0.55), 8, dt); const tq = qn().copy(qh), tp = v().copy(R.t0).sub(R.hips).applyQuaternion(qh).add(hip), up = lerp(s.happy ? 1.15 : 0.35, 0.12, gal) + this.puff * 0.7 - w.loaf * 0.55 - low * 0.35 - w.sit * 0.2 + w.air * clamp(-vy * 0.1, -0.4, 0.6);
     for (let i = 0; i < 6; i++) { const f = i / 5, tl = this.tail[i], swish = Math.sin(t * (1.6 + (s.anger || 0) * 7 + w.charge * 6) - i * 0.75) * (0.09 + 0.16 * f) * (1 + (s.anger || 0) + w.charge) * (1 - gal * 0.5); const yy = tl.y.step(dt, swish + (w.loaf + w.sit * 0.8) * 0.42 - clamp((s.turn || 0) * 0.05, -0.3, 0.3)), pp = tl.p.step(dt, (i === 0 ? up : i < 3 ? up * 0.28 : -up * 0.12 + 0.1 * Math.sin(t * 1.3 - i)) * (1 - w.lie)); tq.multiply(qn().setFromEuler(eu(pp, yy, 0))); if (this.kink && i === 4) tq.multiply(qn().setFromEuler(eu(1.0, 0.9, 0))); if (this.kink && i === 5) tq.multiply(qn().setFromEuler(eu(-0.9, -0.2, 0))); this.P[B['t' + i]].copy(tp); this.Q[B['t' + i]].copy(tq); this.S[B['t' + i]] = 1 + this.puff * 0.2; tp.add(v().subVectors(R['t' + (i + 1)], R['t' + i]).applyQuaternion(tq)); }
@@ -62,7 +63,7 @@ export class Rig {
     });
     // face
     this.nextBlink -= dt; if (this.nextBlink < 0) { this.blink = 1; this.nextBlink = 1.5 + Math.random() * 4; } this.blink = Math.max(0, this.blink - dt * 6.5); const wide = Math.max(s.fear || 0, w.charge * 0.9, s.zoom || 0), want = clamp(b.lid + w.loaf * 0.55 + (s.anger || 0) * 0.2 + w.lie * 0.4 - wide * 0.4 + (s.sleepy || 0), -0.2, 1); this.lid = damp(this.lid, want, 12, dt); const bl = Math.sin(this.blink * Math.PI), shut = Math.max(this.lid, bl); this.slit = damp(this.slit, clamp(0.46 + wide * 0.5 - (s.anger || 0) * 0.15), 7, dt);
-    const ec = v().set(0, this.E.c[1] - R.head.y, this.E.c[2] - R.head.z); for (const [i, a] of [[LIDU, -0.86 + shut * 1.12 + (s.anger || 0) * 0.08], [LIDD, 0.6 - shut * 0.56]]) { this.P[i] = this.P[i] || V3(); this.Q[i] = this.Q[i] || Q4(); this.S[i] = look.on ? 1.14 : 1; this.P[i].copy(ec).multiplyScalar(this.S[i]).applyQuaternion(qH).add(head); this.Q[i].copy(qH).multiply(qn().setFromAxisAngle(X, a)); }
+    const ec = v().set(0, this.E.c[1] - R.head.y, this.E.c[2] - R.head.z); for (const [i, a] of [[LIDU, -0.86 + shut * 1.12 + (s.anger || 0) * 0.08], [LIDD, (b.low || 0.6) - shut * (b.low ? 0.82 : 0.56)]]) { this.P[i] = this.P[i] || V3(); this.Q[i] = this.Q[i] || Q4(); this.S[i] = b.cute ? 0.66 + 0.34 * smooth(0.05, 0.25, shut) : 1; this.P[i].copy(ec).applyQuaternion(qH).add(head); this.Q[i].copy(qH).multiply(qn().setFromAxisAngle(X, a)); }
     // whole-body roll for the flop
     if (w.lie > 0.01) { const qr = qn().setFromAxisAngle(Z, w.lie * 1.42 * (s.flopSide || 1)), c = v().set(0, 0.3, 0), dy = w.lie * 0.19; for (let i = 0; i < NB; i++) { this.P[i].sub(c).applyQuaternion(qr).add(c); this.P[i].y -= dy; this.Q[i].premultiply(qr); } }
     this.write();
@@ -77,7 +78,7 @@ export class Rig {
   }
   aim(q, r0, r1, p0, p1) { const a = v().subVectors(r1, r0).normalize(), c = v().subVectors(p1, p0).normalize(); q.setFromUnitVectors(a, c); }
   write() {
-    const m = this.skeleton.boneMatrices, M = M0, s = v(), RST = this.R; for (let i = 0; i < NB; i++) { const k = this.S[i]; s.set(k, k, k); M.compose(this.P[i], this.Q[i], s); let r; if (i === LIDU || i === LIDD) r = this.lr || (this.lr = V3().set(0, this.E.c[1], this.E.c[2])); else if (i === B.earL || i === B.earR) { r = i === B.earL ? (this.rl || (this.rl = V3().set(0.0425 * this.b.head, this.R.head.y + 0.043 * this.b.head, this.R.head.z - 0.006))) : (this.rr || (this.rr = V3().set(-0.0425 * this.b.head, this.R.head.y + 0.043 * this.b.head, this.R.head.z - 0.006))); } else r = RST[BONES[i]];
+    const m = this.skeleton.boneMatrices, M = M0, s = v(), RST = this.R; for (let i = 0; i < NB; i++) { const k = this.S[i]; s.set(k, k, k); M.compose(this.P[i], this.Q[i], s); let r; if (i === LIDU || i === LIDD) r = this.lr || (this.lr = V3().set(0, this.E.c[1], this.E.c[2])); else if (i === B.earL || i === B.earR) { r = i === B.earL ? (this.rl || (this.rl = V3().set((this.b.earX || 0.0425) * this.b.head, this.R.head.y + (this.b.earY || 0.043) * this.b.head, this.R.head.z - 0.006))) : (this.rr || (this.rr = V3().set(-(this.b.earX || 0.0425) * this.b.head, this.R.head.y + (this.b.earY || 0.043) * this.b.head, this.R.head.z - 0.006))); } else r = RST[BONES[i]];
       if (i === B.head) this.head.copy(M).multiply(M1.makeTranslation(-r.x, -r.y, -r.z)); if (i === B.neck) this.neckM.copy(M).multiply(M1.makeTranslation(-r.x, -r.y, -r.z)); if (i === B.chest) this.chestM.copy(M).multiply(M1.makeTranslation(-r.x, -r.y, -r.z));
       const e = M.elements; e[12] -= e[0] * r.x + e[4] * r.y + e[8] * r.z; e[13] -= e[1] * r.x + e[5] * r.y + e[9] * r.z; e[14] -= e[2] * r.x + e[6] * r.y + e[10] * r.z; M.toArray(m, i * 16); }
     this.skeleton.boneTexture.needsUpdate = true;

@@ -29,7 +29,7 @@ Gamepads work too. Picture quality adjusts itself and can be set in Settings, or
 
 ## Two looks
 
-Settings and the brush button switch between a realistic look and a hand-painted one, at any time, also in the middle of a fight. The hand-painted look (`src/gfx/painted.js`) rebuilds every shader: textures are repainted by a brush filter, light becomes flat washes that step from cool shade to warm lamplight, the cats get big painted eyes and simple coats, and a pen line is drawn where the depth of the picture bends. It skips most of the passes below, so it is also the lighter one to draw. All of it is original art made by the code.
+Settings and the brush button switch between a realistic look and a hand-painted one, at any time, also in the middle of a fight. The hand-painted look (`src/gfx/painted.js`) rebuilds every shader: textures are repainted by a brush filter, light becomes flat washes that step from cool shade to warm lamplight, the cats get their own sculpted bodies (`cats-painted.pack`) with big round heads, clear eyes and simple coats, things in the camera's way turn see-through, and a pen line is drawn where the depth of the picture bends. It skips most of the passes below, so it is also the lighter one to draw. All of it is original art made by the code.
 
 ## Graphics
 

@@ -32,8 +32,8 @@ export function painted(s, o, mat) {
   const L = THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color=vec3(1.); gK=1.;').replace(/vec3 irradiance = getAmbientLightIrradiance[\s\S]*?;/, 'vec3 irradiance = vec3(0.);');
   s.fragmentShader = `${HEAD}${NOISE}${safe.plain ? PLAIN : VOLUME}${FROST}${RAMP}\n${brush ? 'uniform sampler2D tBrush;' : ''}\n${fragPars}
 void main(){ vec4 diffuseColor=vec4(diffuse,opacity); vec3 totalEmissiveRadiance=emissive; float roughnessFactor=.6, metalnessFactor=0.;
-${cut ? 'if(uCut>0.){ vec3 cd=uFocus-uCam; float cl=length(cd); cd/=cl; vec3 cq=vW-uCam; float ct=dot(cq,cd); float cr=length(cq-cd*ct); float ck=0.; if(ct<cl-.12&&vW.y>uFocus.y-.17) ck=smoothstep(.62,.34,cr)*smoothstep(cl-.12,cl-.4,ct); ck=max(ck,abs(vWN.y)<.5?smoothstep(1.05,.65,length(cq)):smoothstep(.75,.4,length(cq))); if(ck*uCut>.42+.34*vn3(vW*7.)) discard; }' : ''}
-${first}
+${cut ? 'if(uCut>0.){ vec3 cd=uFocus-uCam; float cl=length(cd); cd/=cl; vec3 cq=vW-uCam; float ct=dot(cq,cd); float cr=length(cq-cd*ct); float ck=0.; if(ct<cl-.12&&vW.y>uFocus.y-.17) ck=smoothstep(.62,.34,cr)*smoothstep(cl-.12,cl-.4,ct); ck=max(ck,abs(vWN.y)<.5?smoothstep(1.05,.65,length(cq)):smoothstep(.75,.4,length(cq))); ck*=uCut; if(ck>ign(gl_FragCoord.xy)*.86+.02) discard; if(ck>.02) inkK=-8.; }' : ''}
+${paint.first ?? first}
 #ifdef USE_MAP
 ${brush ? '{ vec4 tb=texture2D(tBrush,vMapUv); tb.rgb*=tb.rgb; diffuseColor*=tb; }' : 'diffuseColor*=texture2D(map,vMapUv);'}
 #endif
@@ -46,6 +46,7 @@ ${leafy ? o.normal : ''}
 ${paint.emissive ?? emissive}
 ${L}
 vec3 wN=normalize(normal*mat3(viewMatrix)), vIrr,vMean,vDir; volume(vW,wN,vIrr,vMean,vDir); float br=vn3(vW*vec3(2.7,3.1,2.7))*.62+vn3(vW*9.)*.38-.5;
+gS+=.5*(dFdx(gS)*(1.-2.*mod(floor(gl_FragCoord.x),2.))+dFdy(gS)*(1.-2.*mod(floor(gl_FragCoord.y),2.)));
 float k=smoothstep(${soft ? '-.35,.45' : '.10,.34'},gN+br*.16)*smoothstep(.28,.66,gS+br*.24);
 float lv=dot(vIrr*.75+vMean*(.35+1.35*k)+gP*.16,vec3(.35,.48,.17)); float t=(1.-exp(-lv*uPaintK))*mix(.70,1.,k); t=clamp(t+br*.07,0.,1.); t=mix(t,steps(t,5.),.6);
 vec3 lum=max(vIrr+gP*.12,vec3(1e-3)), hue=lum/max(lum.r,max(lum.g,lum.b)); vec3 wash=ramp(t)*mix(vec3(1.),hue*1.12,.34*smoothstep(.25,.8,t));
@@ -57,7 +58,7 @@ ${paint.final || ''}
 { vec3 V=normalize(uCam-vW); float nv=dot(wN,V); ${paint.shine ? `float h=dot(wN,normalize(V+vec3(.3,.9,.25))); outgoingLight+=vec3(1.,.95,.82)*smoothstep(.955,.972,h+br*.01)*${paint.shine.toFixed(2)}*(.25+t);` : ''} ${leafy ? '' : 'float rm=smoothstep(.70,.78,1.-abs(nv))*smoothstep(.0,.4,wN.y+.2)*k; outgoingLight+=c*rm*.16*wash;'} }
 ${frost ? '{ float fe=frostEdge(vW); outgoingLight+=vec3(.16,.42,.80)*smoothstep(.25,.75,fe)*.35; }' : ''}
 float fd=length(vW-uCam); float vl=1.-exp(-max(0.,fd-3.)*uFogD*1.7); outgoingLight=mix(outgoingLight,uVeil,min(vl,.82));
-gl_FragColor=vec4(ok3(outgoingLight),${mat.transparent ? 'diffuseColor.a' : leafy ? '.35' : `${(paint.ink ?? 1).toFixed(2)}*inkK`});
+gl_FragColor=vec4(ok3(outgoingLight),${mat.transparent ? 'diffuseColor.a' : `inkK<0.?-8.:${leafy ? '.35' : (paint.ink ?? 1).toFixed(2)}*inkK`});
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`.replace('uniform vec3 uCam,uFocus,uFogC;', 'uniform vec3 uCam,uFocus,uFogC,uVeil; uniform float uPaintK;');
