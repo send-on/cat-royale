@@ -2,7 +2,7 @@
   "name": "cat-royale",
   "version": "1.0.0",
   "private": true,
-  "description": "Silent Fight: a Christmas cat battle royale in a two-floor house, in the browser.",
+  "description": "Silent Fight: a Christmas cat and dog battle royale, in the browser.",
   "type": "module",
   "scripts": {
     "dev": "vite",

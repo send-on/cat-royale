@@ -1,7 +1,7 @@
 // A match that is really running on the match server. This side draws it a moment late so everyone moves smoothly,
 // and runs the player's own cat ahead of the server so it answers at once.
 import { clamp, wrapAngle } from '../core/math.js'; import { Fighter } from '../game/fighter.js'; import { Receiver, Reader, SUB, packInput, applyInput, sameInput, writeInputs, EDGES } from './wire.js'; import { TICK, SEND, BATCH, NetMatch } from './rules.js';
-const GLIDE = new Set(['x', 'y', 'z', 'yaw', 'vx', 'vy', 'vz', 'rx', 'ry', 'rz', 'r', 'lo', 'hi', 'charge', 'dizzy']), OWN = new Set(['jump', 'land', 'boing', 'swipe', 'pounce', 'wiggle', 'ability', 'abilityEnd', 'ambush', 'slam', 'bump', 'shake', 'piano', 'splash']), HIST = 256, WANT = 6;
+const GLIDE = new Set(['x', 'y', 'z', 'yaw', 'vx', 'vy', 'vz', 'rx', 'ry', 'rz', 'r', 'lo', 'hi', 'charge', 'dizzy']), OWN = new Set(['jump', 'land', 'boing', 'swipe', 'pounce', 'wiggle', 'ability', 'abilityEnd', 'ambush', 'slam', 'howl', 'herd', 'bump', 'shake', 'piano', 'splash']), HIST = 256, WANT = 6;
 const idle = { f: 0, x: 0, z: 0, a: 0 };
 export class LiveMatch extends NetMatch {
   constructor(house, nav, info, send) {
@@ -9,7 +9,7 @@ export class LiveMatch extends NetMatch {
     for (const f of this.fighters) { f.brain = f.human ? null : { mode: '', target: null, lose() { this.target = null; }, n: Math.floor(Math.random() * 12) }; } for (const k in this) { const v = this[k]; if (Array.isArray(v) && v.length && v[0] && typeof v[0] === 'object' && !['hist', 'queue', 'pairs', 'batch', 'ev'].includes(k)) this.T.set(k, new Map(v.map((o, i) => [i, o]))); }
   }
   // only the server decides these
-  hurt() {} ko() {} swat() {} jolt() {} use() {} take() { return false; } shove() {} unwrap() {} golden() {} burst() {}
+  hurt() {} ko() {} swat() {} jolt() {} use() {} take() { return false; } shove() {} unwrap() {} golden() {} burst() {} bat() {} chilled() { return false; }
   emit(k, o = {}) { if (!this.mute) this.ev.push({ k, ...o }); }
   ref(v) { return v && typeof v === 'object' && v.ref ? this.T.get(v.ref[0])?.get(v.ref[1]) || null : v; }
   put(o, c) { for (const [name, v] of c) { const i = name.indexOf('.'); if (i < 0) o[name] = v === SUB ? { hit: new Map(), bump: 0 } : this.ref(v); else { const a = name.slice(0, i); (o[a] || (o[a] = { hit: new Map(), bump: 0 }))[name.slice(i + 1)] = this.ref(v); } } }

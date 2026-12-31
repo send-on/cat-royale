@@ -1,7 +1,7 @@
 // What both the match server and the phones must agree on for online play.
-import { Match } from '../game/match.js'; import { KITS, STARS, RIVALS, LEVELS } from '../game/roster.js'; import { PLACES } from '../world/place.js';
+import { Match } from '../game/match.js'; import { STARS, LEVELS, fill } from '../game/roster.js'; import { PLACES } from '../world/place.js';
 export const TICK = 1 / 60, SEND = 3, BATCH = 4, MAX = 10, REWIND = 24;
-export const MODES = { party: { name: 'With computer cats', note: 'Ten cats in all' }, duel: { name: 'Duel', note: 'People only' } };
+export const MODES = { party: { name: 'With computer rivals', note: 'Ten in all' }, duel: { name: 'Duel', note: 'People only' } };
 const HATS = ['santa', 'elf', 'antlers', 'bow', 'star'];
 // Names: letters, digits and a few marks, twelve at most, nothing rude
 const RUDE = /fuck|shit|cunt|bitch|nigg|fag(g|$)|rape|nazi|hitler|slut|whore|penis|vagina|dick|cock|pussy|porn|kike|spic|chink|retard|cum(s|m|$)|anus|asshole|tits|wank|twat|kkk/;
@@ -11,7 +11,7 @@ export const cleanCat = (c) => (STARS.includes(c) ? c : STARS[0]);
 // Who is in the match: people first, then the stars nobody picked and the usual rivals until there are ten
 export function castFor(players, opts, r) {
   const used = {}, cast = players.map((p) => { const n = (used[p.cat] = (used[p.cat] || 0) + 1); return [p.cat, p.name, p.cat, n > 1 ? HATS[(n - 2) % HATS.length] : null, true]; }); if (opts.mode === 'duel') return cast;
-  for (const s of STARS) if (!used[s] && cast.length < MAX) cast.push([s, KITS[s].name, s, null, false]); for (const v of r.shuffle([...RIVALS])) if (cast.length < MAX) cast.push([...v, false]); return cast;
+  return fill(cast, new Set(Object.keys(used)), MAX, r).map((c) => (c.length < 5 ? [...c, false] : c));
 }
 // How hard people hit people. Solo play softens what computer cats do to the player, which would make duels endless.
 const PVP = 0.62;

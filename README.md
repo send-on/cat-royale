@@ -1,10 +1,17 @@
 # Silent Fight
 
-A Christmas cat battle royale for the browser. Pick Bowser, Reggie or Freya and be the last of ten cats while the frost creeps in, in a two-floor house, a five-star hotel, a snowy forest or city streets.
+A Christmas cat and dog battle royale for the browser. Pick one of three cats and five dogs and be the last of ten while the frost creeps in, in a two-floor house, a five-star hotel, a snowy forest or city streets.
 
 - **Bowser:** hits hardest. *Zoomies* bowls over every cat in the way.
 - **Reggie:** toughest. *Ragdoll flop* lands on everyone at once.
 - **Freya:** fastest, and jumps twice. *If I fits* hides in a box for a surprise attack.
+- **Monty**, a husky: *Big howl* blows everyone back and chills them, and the frost bites Monty less.
+- **Toka**, a white Jindo: *Long leap* lands on a rival across the room, and every rival shows on the map.
+- **MooMoo**, a black and white corgi: *Barrel roll* bounces off walls, and presents hold one more thing.
+- **Toby**, a Welsh corgi: *Round up* pulls rivals into a heap, and snacks heal more.
+- **Totcho**, a long-haired Welsh corgi: *Fluff twirl* hits everyone around and floats, and thrown things barely hurt.
+
+The other places in a match go to some of the stars nobody picked and to the neighbours' cats.
 
 ## Places
 
@@ -12,7 +19,7 @@ Each level is one file in `src/world/places/` that builds itself and describes i
 
 ## Items
 
-Tuna, milk, jumper, catnip, baubles, yarn, cucumber, laser pointer, snowballs (quick, and they slow cats down), big cracker (a bomb), snow globe (freezes everyone close), slippery fish, mistletoe (a rival fights for you) and giant cookie (you are enormous). Rules are in `src/game/match.js`, separate from the drawing in `src/game/stage.js`, and every random choice in a match comes from its seed.
+Tuna, milk, jumper, catnip, baubles, yarn, cucumber, laser pointer, snowballs (quick, and they slow rivals down), big cracker (a bomb), snow globe (freezes everyone close), slippery fish, mistletoe (a rival fights for you) and giant cookie (you are enormous). Rules are in `src/game/match.js`, separate from the drawing in `src/game/stage.js`, and every random choice in a match comes from its seed.
 
 ## Controls
 
@@ -27,9 +34,15 @@ Tuna, milk, jumper, catnip, baubles, yarn, cucumber, laser pointer, snowballs (q
 
 Gamepads work too. Picture quality adjusts itself and can be set in Settings, or with `?q=performance`, `high` or `ultra`. Settings can also show the frame rate.
 
+## Cats and dogs
+
+Bodies are sculpted in code: cats in `src/cat/shape.js`, dogs in `src/cat/dogs.js`, with coats in `src/cat/coats.js`. They are baked into `public/cats.pack`, `cats-painted.pack`, `dogs.pack` and `dogs-painted.pack`. Dogs are fetched after the menu is up, so they don't hold up the start. Every animal has two far-away versions with fewer triangles, and the dogs' colours (`src/cat/dogcoat.js`) are a shader of their own, so they add nothing to the cats.
+
+`node tools/bake-cats.mjs dogs.pack` bakes one file and leaves the others alone.
+
 ## Two looks
 
-Settings and the brush button switch between a realistic look and a hand-painted one, at any time, also in the middle of a fight. The hand-painted look (`src/gfx/painted.js`) rebuilds every shader: textures are repainted by a brush filter, light becomes flat washes that step from cool shade to warm lamplight, the cats get their own sculpted bodies (`cats-painted.pack`) with big round heads, clear eyes and simple coats, things in the camera's way turn see-through, and a pen line is drawn where the depth of the picture bends. It skips most of the passes below, so it is also the lighter one to draw. All of it is original art made by the code.
+Settings and the brush button switch between a realistic look and a hand-painted one, at any time, also in the middle of a fight. The hand-painted look (`src/gfx/painted.js`) rebuilds every shader: textures are repainted by a brush filter, light becomes flat washes that step from cool shade to warm lamplight, the animals get their own sculpted bodies (`cats-painted.pack`, `dogs-painted.pack`) with big round heads, clear eyes and simple coats, things in the camera's way turn see-through, and a pen line is drawn where the depth of the picture bends. It skips most of the passes below, so it is also the lighter one to draw. All of it is original art made by the code.
 
 ## Graphics
 
@@ -48,7 +61,7 @@ Order of a frame: scene in HDR, contact shade, reflections, haze, exposure meter
 
 ## Play with friends
 
-*Play with friends* opens a match with a five-letter code and a link. The host picks a duel or a match with computer cats. Nobody needs an account, and nothing about players is stored.
+*Play with friends* opens a match with a five-letter code and a link. The host picks a duel or a match with computer rivals. Nobody needs an account, and nothing about players is stored.
 
 The match itself runs on a small server, one room per match, on Cloudflare (`server/`, `wrangler.jsonc`). It plays the same `src/game/match.js` as solo play, so rules only live in one place. Phones send button presses and get back small updates (`src/net/`).
 

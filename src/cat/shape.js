@@ -1,5 +1,6 @@
 // The body of a cat, sculpted as a smooth distance field and turned into a skinned mesh.
 // Facing +z, y up. One "build" object describes how heavy, leggy or fluffy a cat is.
+import { len, clamp, cone, ell, smin, smax, polygonise } from './sdf.js'; import { DOGS, dogJoints, dogSdf, dogFace, buildDog } from './dogs.js';
 export const BUILDS = {
   // broad tomcat: deep chest, wide cheeks, short dense coat
   heavy: { girth: 1.24, belly: 1.2, leg: 1.12, head: 1.1, cheek: 1.32, neck: 1.25, ear: 1.3, earW: 0.95, round: 0.5, splay: 0.46, eye: 0.93, lid: 0.27, tail: 1.05, tailLen: 1, fur: 0.85, ruff: 0.2, snout: 1.05 },
@@ -11,14 +12,18 @@ export const BUILDS = {
   heavyP: { cute: 1, girth: 1.1, belly: 1.1, leg: 1.14, head: 1.5, cheek: 1.12, neck: 1.0, ear: 0.92, earX: 0.05, earY: 0.062, earW: 1.0, round: 0.55, splay: 0.42, eye: 1.05, lid: 0.03, low: 0.86, tail: 1.2, tailLen: 0.95, fur: 0.85, ruff: 0.25, snout: 1, tuft: 1.0 },
   sleekP: { cute: 1, girth: 0.95, belly: 0.95, leg: 1.0, head: 1.42, cheek: 1.0, neck: 0.92, ear: 0.92, earX: 0.05, earY: 0.062, earW: 0.98, round: 0.35, splay: 0.32, eye: 1.05, lid: 0.03, low: 0.86, tail: 1.05, tailLen: 1.0, fur: 0.7, ruff: 0, snout: 1, tuft: 0.85 },
   fluffyP: { cute: 1, girth: 1.0, belly: 1.0, leg: 1.06, head: 1.42, cheek: 1.12, neck: 1.05, ear: 0.84, earX: 0.05, earY: 0.062, earW: 1.0, round: 0.5, splay: 0.36, eye: 1.05, lid: 0.03, low: 0.86, tail: 1.75, tailLen: 0.95, fur: 1.6, ruff: 0.7, snout: 1, tuft: 1.45 },
+  ...DOGS,
 };
 
+// the animals of this file
+export const isDog = (b) => !!b.dog;
 export const BONES = ['hips', 'spine', 'chest', 'neck', 'head', 'earL', 'earR', 't0', 't1', 't2', 't3', 't4', 't5',
   'flu', 'fll', 'flp', 'fru', 'frl', 'frp', 'hlu', 'hll', 'hlm', 'hlp', 'hru', 'hrl', 'hrm', 'hrp', 'jaw'];
 export const PARENT = [-1, 0, 1, 2, 3, 4, 4, 0, 7, 8, 9, 10, 11, 2, 13, 14, 2, 16, 17, 0, 19, 20, 21, 0, 23, 24, 25, 4];
 export const B = Object.fromEntries(BONES.map((n, i) => [n, i]));
 
 export function joints(b) {
+  if (b.dog) return dogJoints(b);
   const g = b.girth, w = 0.068 + 0.018 * (g - 1) * 4 * 0.6, tl = 0.094 * b.tailLen;
   const J = {
     hips: [0, 0.385, -0.2], spine: [0, 0.4, -0.05], chest: [0, 0.392, 0.12], neck: [0, 0.445, 0.235], head: [0, 0.535, 0.32], jaw: [0, 0.505, 0.36],
@@ -32,16 +37,10 @@ export function joints(b) {
   return J;
 }
 
-const len = Math.hypot, clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
-// tapered capsule
-function cone(p, a, b, r1, r2) { const bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], px = p[0] - a[0], py = p[1] - a[1], pz = p[2] - a[2]; const h = clamp((px * bx + py * by + pz * bz) / (bx * bx + by * by + bz * bz), 0, 1); return len(px - bx * h, py - by * h, pz - bz * h) - (r1 + (r2 - r1) * h); }
-function ell(p, c, r) { const x = (p[0] - c[0]) / r[0], y = (p[1] - c[1]) / r[1], z = (p[2] - c[2]) / r[2]; const k0 = len(x, y, z), k1 = len(x / r[0], y / r[1], z / r[2]); return k1 < 1e-6 ? -Math.min(...r) : (k0 * (k0 - 1)) / k1; }
-const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
-const smax = (a, b, k) => -smin(-a, -b, k);
-
 // where the eyes sit on the head, how wide the ball is, and how far the muzzle is drawn in
-export const FACE = (b) => (b.cute ? { x: 0.0405, y: -0.001, z: 0.0425, r: 0.0325, yaw: 0.38, m: 0.72 } : { x: 0.0365, y: 0.014, z: 0.066, r: 0.0262, yaw: 0.34, m: 1 });
+export const FACE = (b) => (b.dog ? dogFace(b) : b.cute ? { x: 0.0405, y: -0.001, z: 0.0425, r: 0.0325, yaw: 0.38, m: 0.72 } : { x: 0.0365, y: 0.014, z: 0.066, r: 0.0262, yaw: 0.34, m: 1 });
 export function sdf(b) {
+  if (b.dog) return dogSdf(b);
   const J = joints(b), g = b.girth, H = J.head, hs = b.head, s = (v) => v * hs;
   const h = (x, y, z) => [H[0] + s(x), H[1] + s(y), H[2] + s(z)];
   const eye = [s(0.0365), H[1] + s(0.014), H[2] + s(0.066)];
@@ -103,31 +102,9 @@ export function sdf(b) {
 }
 export const tailR = (b, t) => (0.0275 * (1 - t * 0.35) + (b.tail - 1) * 0.024 * Math.sin(Math.min(1, t * 1.25 + 0.12) * Math.PI * 0.62)) * (0.75 + 0.25 * b.tail) * (t > 0.95 ? 0.72 : 1);
 
-// surface nets on a grid whose spacing can vary along each axis
-export function polygonise(f, X, Y, Z) {
-  const nx = X.length, ny = Y.length, nz = Z.length, D = new Float32Array(nx * ny * nz), id = (i, j, k) => i + nx * (j + ny * k);
-  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) D[id(i, j, k)] = f([X[i], Y[j], Z[k]]);
-  const V = new Int32Array(nx * ny * nz).fill(-1), pos = [], idx = [];
-  for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
-    let m = 0; const c = []; for (let n = 0; n < 8; n++) { const v = D[id(i + (n & 1), j + ((n >> 1) & 1), k + (n >> 2))]; c.push(v); if (v < 0) m |= 1 << n; }
-    if (m === 0 || m === 255) continue;
-    let x = 0, y = 0, z = 0, w = 0;
-    for (let a = 0; a < 8; a++) for (const e of [1, 2, 4]) { if (a & e) continue; const o = a | e; if (c[a] < 0 === c[o] < 0) continue; const t = c[a] / (c[a] - c[o]); x += (a & 1) + (e === 1 ? t : 0); y += ((a >> 1) & 1) + (e === 2 ? t : 0); z += (a >> 2) + (e === 4 ? t : 0); w++; }
-    x /= w; y /= w; z /= w; V[id(i, j, k)] = pos.length / 3;
-    pos.push(X[i] + x * (X[i + 1] - X[i]), Y[j] + y * (Y[j + 1] - Y[j]), Z[k] + z * (Z[k + 1] - Z[k]));
-  }
-  const quad = (a, b, c, d, flip) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; flip ? idx.push(a, c, b, a, d, c) : idx.push(a, b, c, a, c, d); };
-  for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
-    const s = D[id(i, j, k)] < 0;
-    if (s !== D[id(i + 1, j, k)] < 0) quad(V[id(i, j - 1, k - 1)], V[id(i, j, k - 1)], V[id(i, j, k)], V[id(i, j - 1, k)], !s);
-    if (s !== D[id(i, j + 1, k)] < 0) quad(V[id(i - 1, j, k - 1)], V[id(i - 1, j, k)], V[id(i, j, k)], V[id(i, j, k - 1)], !s);
-    if (s !== D[id(i, j, k + 1)] < 0) quad(V[id(i - 1, j - 1, k)], V[id(i, j - 1, k)], V[id(i, j, k)], V[id(i - 1, j, k)], !s);
-  }
-  return { pos, idx };
-}
-
 const segD = (p, a, b) => cone(p, a, b, 0, 0);
 export function buildCat(b, fine = 1) {
+  if (b.dog) return buildDog(b, fine, B, BONES);
   const S = sdf(b), J = S.J, axis = (pts) => { const o = []; for (let i = 0; i < pts.length - 1; i++) { const [a, st] = pts[i], e = pts[i + 1][0], n = Math.max(1, Math.round((e - a) / (st * fine))); for (let k = 0; k < n; k++) o.push(a + ((e - a) * k) / n); } o.push(pts[pts.length - 1][0]); return o; };
   const tz = J.t6[2] - 0.05, X = axis([[-0.2, 0.014], [-0.11, 0.0085], [0.11, 0.014], [0.2, 0]]), Y = axis([[-0.012, 0.0085], [0.06, 0.013], [0.44, 0.0078], [b.cute ? 0.7 : 0.68, 0]]), Z = axis([[tz, 0.02], [-0.3, 0.0135], [0.24, 0.0078], [0.47, 0]]);
   const { pos, idx } = polygonise(S.all, X, Y, Z), n = pos.length / 3, nrm = new Float32Array(n * 3), si = new Uint8Array(n * 4), sw = new Uint8Array(n * 4), fur = new Float32Array(n * 4);
