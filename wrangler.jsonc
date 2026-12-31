@@ -8,5 +8,5 @@
   "build": { "command": "node server/bake.mjs", "watch_dir": ["server", "src"] },
   "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "SilentFightRoom" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["SilentFightRoom"] }],
-  "vars": { "ORIGINS": "cat-royale-sigma.vercel.app *-oliverhan.vercel.app localhost 127.0.0.1" }
+  "vars": { "ORIGINS": "silent-fight.climbing.life cat-royale-sigma.vercel.app *-oliverhan.vercel.app localhost 127.0.0.1" }
 }
