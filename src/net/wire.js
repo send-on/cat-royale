@@ -45,7 +45,7 @@ export class Sender {
   drop(r, n) { for (const j of r.v.keys()) if (this.names[j].startsWith(n + '.')) r.v.delete(j); }
   val(w, i, q, p) { if (typeof q === 'number') { w.u(i * 2); w.i(q - p); return; } w.u(i * 2 + 1); if (q === null) w.u8(0); else if (q === true) w.u8(1); else if (q === false) w.u8(2); else if (typeof q === 'string') { w.u8(3); w.s(q); } else if (q === NONE) w.u8(5); else if (q.f != null) { w.u8(6); w.f64(q.f); } else { w.u8(4); w.u(this.id(q.l.n)); w.u(q.id); } }
   body(w, G) { w.u(G.length); for (const [l, gone, ch] of G) { w.u(this.id(l.n)); w.u(gone.length); for (const g of gone) w.u(g); w.u(ch.length); for (const [r, c] of ch) { w.u(r.id); w.u(c.length); for (const [i, q, p = 0] of c) this.val(w, i, q, p); } } }
-  names_(w, from) { w.u(this.names.length - from); for (let i = from; i < this.names.length; i++) w.s(this.names[i]); }
+  names_(w, from) { w.u(from); w.u(this.names.length - from); for (let i = from; i < this.names.length; i++) w.s(this.names[i]); }
   events(ev) { return ev.length ? JSON.stringify(ev, (k, v) => { if (v && typeof v === 'object' && !Array.isArray(v)) { const r = this.recs.get(v); if (r) return ['@', r.l.n, r.id]; } return typeof v === 'number' ? Math.round(v * 1000) / 1000 : v; }) : ''; }
   // what changed since the last call, for everyone who is up to date
   delta(tick, ev = []) { const G = [], w = this.w; this.scan(G); for (const [l] of G) this.id(l.n); const e = this.events(ev); w.n = 0; w.u8(0); w.u(tick); const b = new Writer(1024); this.body(b, G); this.names_(w, this.sentNames); this.sentNames = this.names.length; w.raw(b.b.subarray(0, b.n)); w.s(e); if (this.dead) { for (const r of this.dead) this.recs.delete(r.o); this.dead = null; } return w.done(); }
@@ -57,7 +57,7 @@ export class Sender {
 export class Receiver {
   constructor() { this.names = []; this.v = new Map(); }
   read(bytes) {
-    const r = bytes instanceof Reader ? bytes : new Reader(bytes), full = r.u8() === 1, tick = r.u(), N = this.names; if (full) { N.length = 0; this.v.clear(); } for (let n = r.u(); n > 0; n--) N.push(r.s()); const ops = [];
+    const r = bytes instanceof Reader ? bytes : new Reader(bytes), full = r.u8() === 1, tick = r.u(), N = this.names; if (full) { N.length = 0; this.v.clear(); } const at = r.u(); for (let n = r.u(), i = 0; i < n; i++) N[at + i] = r.s(); const ops = [];
     for (let g = r.u(); g > 0; g--) { const list = N[r.u()], gone = [], set = []; for (let n = r.u(); n > 0; n--) { const id = r.u(); gone.push(id); this.v.delete(list + '|' + id); } for (let n = r.u(); n > 0; n--) { const id = r.u(), key = list + '|' + id; let V = this.v.get(key); if (!V) this.v.set(key, (V = new Map())); const c = []; for (let f = r.u(); f > 0; f--) { const h = r.u(), i = Math.floor(h / 2), name = N[i]; let v; if (h % 2 === 0) { const q = (V.get(i) || 0) + r.i(); V.set(i, q); v = q / SCALE; } else { V.delete(i); const t = r.u8(); if (t === 0 || t === 5) { v = t ? SUB : null; for (const j of V.keys()) if (N[j].startsWith(name + '.')) V.delete(j); } else if (t === 1) v = true; else if (t === 2) v = false; else if (t === 3) v = r.s(); else if (t === 4) v = { ref: [N[r.u()], r.u()] }; else v = r.f64(); } c.push([name, v]); } set.push([id, c]); } ops.push([list, gone, set]); }
     const e = r.s(); return { full, tick, ops, ev: e ? JSON.parse(e) : [] };
   }
