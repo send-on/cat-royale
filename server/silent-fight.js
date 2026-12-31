@@ -32,12 +32,12 @@ class Fight {
   away(p) { const s = this.seats[p.seat]; if (s) s.gone = this.tick; } back(p) { const s = this.seats[p.seat]; if (s) { s.gone = 0; s.seen = this.tick; s.next = -1; s.q.length = 0; } }
   forfeit(p) { const s = this.seats[p.seat]; if (!s || s.off) return; s.off = 1; if (this.m.duel) { if (s.f.alive && !this.over) this.m.here(), this.m.ko(s.f, null, 'went home'); } else if (s.f.alive) { this.sleep(s); s.f.human = false; } else { s.f.ghost = false; s.f.rise = 0; } }
   get over() { return this.m.state === 'over'; } // ghosts who are up to something count as playing, so the rest of the match is not rushed
-  get people() { return this.seats.filter((s) => !s.off && (s.f.alive || ((s.f.ghost || s.f.rise > 0) && this.tick - (s.busy || 0) < 720))).length; }
+  get people() { return this.seats.filter((s) => !s.off && (s.f.alive || ((s.f.ghost || s.f.rise > 0) && this.tick - (s.busy || 0) < 720) || (this.m.stars && s.f.human && s.f.back > 0))).length; }
   step(n) { const m = this.m; let send = false; for (let k = 0; k < n; k++) { this.tick++; for (const s of this.seats) { if (!s.auto && !s.off && s.f.alive && m.state === 'play' && this.tick - Math.max(s.seen, s.gone ? s.gone - SLEEP + 90 : 0) > SLEEP) this.sleep(s); this.feed(s); } m.update(TICK); this.keep(); for (const e of m.ev) if (!dull(e)) this.ev.push(e); m.ev.length = 0; if (this.tick % SEND === 0) send = true; } if (this.ev.length > 400) this.ev.splice(0, this.ev.length - 400); return send; }
   frame() { const b = this.out.delta(this.tick, this.ev); this.ev.length = 0; return b; }
   full() { return this.out.full(this.tick - (this.tick % SEND)); }
   // each player's own header: the last of their presses that counted, how early they are arriving, and whether a computer is minding their cat
   head(p) { const s = this.seats[p.seat], w = new Writer(16); w.u8(2); w.u(s ? Math.max(0, s.next) : 0); w.i(s ? Math.round(s.lead * 4) : 0); w.u8((s?.auto ? 1 : 0) | (s && s.next < 0 ? 2 : 0)); return w.done(); }
-  results() { const F = this.m.fighters; return { cats: F.map((f, i) => ({ seat: i < this.seats.length ? i : null, name: f.name, cat: f.id, place: f.place || 1, kos: f.kos, dealt: Math.round(f.dealt) })).sort((a, b) => a.place - b.place) }; }
+  results() { const F = this.m.fighters; return { cats: F.map((f, i) => ({ seat: i < this.seats.length ? i : null, name: f.name, cat: f.id, place: f.place || 1, kos: f.kos, dealt: Math.round(f.dealt), ...(this.m.stars ? { held: Math.round(f.held) } : {}) })).sort((a, b) => a.place - b.place) }; }
   end() { this.m.dispose(); }
 }

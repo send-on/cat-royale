@@ -21,7 +21,7 @@ export function makeMaterials(q) {
   const flat = (name, map, o = {}) => { M[name] = lit(new THREE.MeshStandardMaterial({ map, roughness: 0.95, vertexColors: true, ...o }), { key: name, cut: o.cut ?? false, rim: 0.1 }); M[name].name = name; };
   const pm = M.plush.normalMap; for (const [n, p, w, h] of [['rugLiving', [0x7e1f27, 0xe8d6b0, 0xc79a4a, 0xf1e4c6], 640, 440], ['rugDining', [0x233b4e, 0xd9cda9, 0xa3503f, 0xe9ddb9], 640, 300], ['rugHall', [0x9c2a2c, 0x23402f, 0xd8b56c, 0xefe1bd], 200, 640], ['rugMaster', [0xe3dacb, 0x8391b4, 0x5e6c93, 0x6d7ca6], 560, 400], ['rugKids', [0x3f7f86, 0xf2d48c, 0xe07b52, 0xf6e8c4], 480, 480]]) flat(n, paint.rug(p, w, h), { });
   flat('art', artAtlas(), { roughness: 0.55 }); flat('books', bookAtlas(), { roughness: 0.7 }); M.art.userData.cut = 1;
-  M.glow = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }); M.glow.name = 'glow';
+  M.glow = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }); M.glow.name = 'glow'; M.topstar = M.glow;
   M.leaf = lit(new THREE.MeshStandardMaterial({ map: needleTex(), roughness: 0.75, side: THREE.DoubleSide, alphaTest: 0.36, vertexColors: true }), { key: 'leaf', det: 0, sss: 0.5, rim: 0.35, normal: 'normal=normalize(mix(normal,normalize((viewMatrix*vec4(vWN,0.)).xyz),.6));' }); M.leaf.name = 'leaf';
   M.screen = new THREE.MeshBasicMaterial({ color: 0xffffff }); Object.defineProperty(M, '$', { value: { std, flat, q } }); return M;
 }

@@ -9,7 +9,7 @@ export class LiveMatch extends NetMatch {
     for (const f of this.fighters) { f.brain = f.human ? null : { mode: '', target: null, lose() { this.target = null; }, n: Math.floor(Math.random() * 12) }; } for (const k in this) { const v = this[k]; if (Array.isArray(v) && v.length && v[0] && typeof v[0] === 'object' && !['hist', 'queue', 'pairs', 'batch', 'ev'].includes(k)) this.T.set(k, new Map(v.map((o, i) => [i, o]))); }
   }
   // only the server decides these
-  hurt() {} ko() {} swat() {} jolt() {} use() {} take() { return false; } shove() {} unwrap() {} golden() {} burst() {} poke() {} boo() {} befriend() {} bat() {} chilled() { return false; }
+  hurt() {} ko() {} swat() {} jolt() {} use() {} take() { return false; } shove() {} unwrap() {} golden() {} burst() {} poke() {} boo() {} befriend() {} bat() {} stepStar() {} chilled() { return false; }
   emit(k, o = {}) { if (!this.mute) this.ev.push({ k, ...o }); }
   ref(v) { return v && typeof v === 'object' && v.ref ? this.T.get(v.ref[0])?.get(v.ref[1]) || null : v; }
   put(o, c) { for (const [name, v] of c) { const i = name.indexOf('.'); if (i < 0) o[name] = v === SUB ? { hit: new Map(), bump: 0 } : this.ref(v); else { const a = name.slice(0, i); (o[a] || (o[a] = { hit: new Map(), bump: 0 }))[name.slice(i + 1)] = this.ref(v); } } }
