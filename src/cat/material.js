@@ -1,10 +1,10 @@
-import * as THREE from 'three'; import { lit, NOISE } from '../gfx/shared.js';
+import * as THREE from 'three'; import { eyeInfo } from './mesh.js'; import { lit, NOISE } from '../gfx/shared.js';
 const col = (h) => new THREE.Color(h ?? 0);
 export function coatUniforms(c, J, b) {
   const w = c.white; return {
     cBase: { value: col(c.base) }, cLight: { value: col(c.light) }, cDark: { value: col(c.dark) }, cUnder: { value: col(c.under) }, cPoint: { value: col(c.pointC) }, cBack: { value: col(c.backC) }, cPA: { value: col(c.patchA) }, cPB: { value: col(c.patchB) }, cNose: { value: col(c.nose) }, cEar: { value: col(c.ear) }, cTip: { value: col(c.tailTip ?? c.base) },
     kA: { value: new THREE.Vector4(c.stripe, c.freq * (c.stripe ? 1 : 1), c.points || 0, c.back || 0) }, kB: { value: new THREE.Vector4(w.muzzle, w.chest, w.fs, w.hs) }, kC: { value: new THREE.Vector4(w.belly, w.tip, w.blaze, c.patch || 0) }, kE: { value: new THREE.Vector4(c.mottle || 0, c.streak || 0, c.inner || 0, 0) }, kD: { value: new THREE.Vector4(c.legStripe || 0, c.tailBand || 0, c.tailTip ? 1 : 0, c.darkTail || 0) },
-    uHead: { value: new THREE.Vector4(J.head[0], J.head[1], J.head[2], b.head) }, uGhost: { value: 0 }, uTintC: { value: new THREE.Color(0, 0, 0) }, uTint: { value: 0 }, uPuff: { value: 0 },
+    uHead: { value: new THREE.Vector4(J.head[0], J.head[1], J.head[2], b.head) }, uGhost: { value: 0 }, uTintC: { value: new THREE.Color(0, 0, 0) }, uTint: { value: 0 }, uPuff: { value: 0 }, uEyeC: { value: new THREE.Vector4(...eyeInfo(b).c, eyeInfo(b).r) },
   };
 }
 const COAT = /* glsl */`
@@ -47,10 +47,17 @@ vec3 coat(vec3 p, out float shiny){ shiny=0.;
   float dots=smoothstep(.5,.2,length(fract(vec2(ax*150.,h.y*170.+floor(ax*150.)*.5))-.5)*1.6)*smoothstep(.008,.014,ax)*smoothstep(.034,.028,ax)*smoothstep(-.02,-.026,h.y)*smoothstep(-.046,-.04,h.y)*step(.075,h.z); c=mix(c,c*.6,dots*.5);
   float er=length(vec2(ax-.0365,h.y-.014))*.93; c=mix(c,mix(cDark*.35,c*.3,.4),smoothstep(.0274,.0252,er)*step(.03,h.z)*.75);
   return c; }`;
+// bigger eyes for the painted look: the ball and its lids grow about their own middle
+const BIG = 'vec3 ec=vec3(sign(position.x)*uEyeC.x,uEyeC.yz); transformed=ec+(transformed-ec)*vec3(1.30,1.42,1.16)+vec3(0.,-.0015,.0035);';
+// the coat a painter would give it: the same markings in flat washes, tufted at the edges, lit from over the shoulder
+const PAINT = { ink: 1, vert: `if(part>2.5){ ${BIG} } else if(part<.5){ float tl=smoothstep(-.3,-.4,position.z); float L=fur.w*(1.+uPuff*(tl*2.6+.7)); float tf=vn3(position*vec3(70.,58.,70.)+3.); vec3 gd=normalize(objectNormal*.8+fur.xyz*.3); transformed+=gd*min(L,.010+(L-.010)*.4)*(.45+.55*smoothstep(.35,.75,tf)*smoothstep(.006,.020,L)); }`,
+  albedo: `float shiny=0.; vec3 cc; if(vPart>2.5){ vec3 q=vR; float sx=q.x<0.?-1.:1.; vec2 e0=vec2(.0365*sx,.014)*uHead.w+uHead.xy; vec2 dv=q.xy-e0; q.xy=e0+vec2(dv.x*1.25,dv.y+(dv.y>0.?.018:-.014)*uHead.w); q.z-=.004; cc=coat(q,shiny)*.95; cc=mix(cc,cDark*.10,smoothstep(.70,.80,vFur.x)); } else if(vPart>1.5){ cc=mix(cEar*1.05,mix(cEar,cUnder,.5),smoothstep(.55,.62,vFur.y+.2*abs(vFur.x))); cc=mix(cc,coat(vR,shiny),smoothstep(.84,.9,max(abs(vFur.x),vFur.y))); } else cc=coat(vR,shiny); diffuseColor.rgb=cc;`,
+  emissive: '', final: `{ float cl=dot(cc,vec3(.3,.5,.2)); vec3 q=max(mix(vec3(cl),cc,1.34),vec3(0.)); q=pow(q+1e-5,vec3(.84)); float jag=vn3(vR*vec3(78.,34.,78.))-.5; float len=vPart<.5?smoothstep(.002,.010,vFur.w):0.; float n1=dot(normal,normalize(vec3(-.42,.78,.46)))+jag*.40*len; float k1=smoothstep(.02,.10,n1), k2=smoothstep(-.42,-.34,n1); vec3 li=vec3(1.01,.965,.89), mi=vec3(.76,.65,.72), lo=vec3(.52,.44,.62);
+    vec3 lvl=mix(vec3(.56,.60,.84),vec3(1.03,1.,.96),smoothstep(.12,.62,t))*mix(vec3(1.),hue*1.08,.22); outgoingLight=q*mix(mix(lo,mi,k2),li,k1)*lvl*mix(.86,1.,smoothstep(.2,.6,gS)); float rm=smoothstep(.60,.68,1.-abs(dot(normal,normalize(vViewPosition)))+jag*.12)*smoothstep(.1,.35,wN.y); outgoingLight=mix(outgoingLight,min(q*1.4+.10,vec3(1.))*lvl,rm*.45); outgoingLight=mix(outgoingLight,uTintC,uTint*.75); inkK=uGhost>0.?0.:1.; }` };
 export function furMaterial(u, shells = 0, q = {}) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.86, metalness: 0 });
-  return lit(m, { uniforms: u, key: 'fur' + shells, det: 0, cut: false, rim: 0.55, frost: false,
-    vertPars: `attribute vec4 fur; attribute float part; varying vec3 vR; varying vec4 vFur; varying float vPart; uniform float uPuff; ${shells ? 'attribute float shell; varying float vS;' : ''}`,
+  return lit(m, { uniforms: u, key: 'fur' + shells, paint: shells ? null : PAINT, det: 0, cut: false, rim: 0.55, frost: false,
+    vertPars: `attribute vec4 fur; attribute float part; varying vec3 vR; varying vec4 vFur; varying float vPart; uniform float uPuff; uniform vec4 uEyeC; ${NOISE} ${shells ? 'attribute float shell; varying float vS;' : ''}`,
     vert: `vR=position; vFur=fur; vPart=part; ${shells ? 'vS=shell;' : ''} { float tl=smoothstep(-.3,-.4,position.z); float L=fur.w*(1.+uPuff*(tl*2.6+.7)); ${shells ? 'transformed+=(objectNormal*(1.-.42*shell)+fur.xyz*shell*(1.15-.8*uPuff))*L*shell;' : 'transformed+=objectNormal*L*.45;'} }`,
     fragPars: COAT + (shells ? 'varying float vS;' : ''),
     first: `if(uGhost>0.&&uGhost>ign(gl_FragCoord.xy)*.98+.01) discard;` + (shells ? `
@@ -64,10 +71,13 @@ export function furMaterial(u, shells = 0, q = {}) {
     emissive: `totalEmissiveRadiance+=uTintC*uTint*.45; { vec3 V=normalize(uCam-vW), n=normalize(normal*mat3(viewMatrix)); float ff=pow(1.-clamp(dot(n,V),0.,1.),2.); vec3 i,me,dd; volume(vW,-V,i,me,dd); totalEmissiveRadiance+=diffuseColor.rgb*i*ff*.55; if(vPart>1.5&&vPart<2.5){ volume(vW,-n,i,me,dd); totalEmissiveRadiance+=cEar*vec3(.6,.38,.32)*i*.2*smoothstep(0.,.5,vFur.y); } }` });
 }
 // Eyes: a deep iris behind a wet lens, with a slit that opens in the dark or in a fight.
-export function eyeMaterial(c) {
-  const u = { eA: { value: col(c.eye) }, eB: { value: col(c.eye2) }, uSlit: { value: 0.35 }, uLook: { value: new THREE.Vector2() }, uGhost: { value: 0 } };
+export function eyeMaterial(c, b) {
+  const u = { eA: { value: col(c.eye) }, eB: { value: col(c.eye2) }, uSlit: { value: 0.35 }, uLook: { value: new THREE.Vector2() }, uGhost: { value: 0 }, uEyeC: { value: new THREE.Vector4(...eyeInfo(b).c, eyeInfo(b).r) } };
   const m = new THREE.MeshStandardMaterial({ roughness: 0.06, metalness: 0 });
-  lit(m, { uniforms: u, key: 'eye', det: 0, cut: false, rim: 0.1, frost: false, vertPars: 'attribute vec3 eyeP; varying vec3 vE;', vert: 'vE=eyeP;', fragPars: 'uniform vec3 eA,eB; uniform float uSlit,uGhost; uniform vec2 uLook; varying vec3 vE;', first: 'if(uGhost>0.&&uGhost>ign(gl_FragCoord.xy)*.98+.01) discard;',
+  lit(m, { uniforms: u, key: 'eye', paint: { ink: 0.3, vert: BIG, emissive: '',
+      // dark at the top, bright below, one big light and one small
+      albedo: `vec2 e=vE.xy-uLook*vE.z*.6; vec2 ip=e/vec2(.86,.88); float r=length(ip); vec3 a=pow(eA,vec3(1.1))*vec3(.40,.45,.62), b2=mix(eA,vec3(1.),.10)*1.3; vec3 ir=mix(a,b2,smoothstep(.40,-.55,ip.y)); ir=mix(ir,min(eA*1.9+.14,vec3(1.)),smoothstep(.11,.0,abs(length(ip*vec2(1.,1.15)-vec2(0.,-.18))-.60))*smoothstep(0.,-.5,ip.y)*.8); float pu=length(vec2(ip.x/mix(.34,.68,uSlit),(ip.y-.02)/.70)); ir=mix(vec3(.016,.012,.028),ir,smoothstep(.92,1.02,pu)); ir=mix(ir,vec3(.03,.020,.034),smoothstep(.88,.97,r)); float hl=smoothstep(.235,.200,length((vE.xy-vec2(-.26,.34))*vec2(1.,.88)))+smoothstep(.115,.090,length(vE.xy-vec2(.28,-.30))); diffuseColor.rgb=mix(ir,vec3(1.),clamp(hl,0.,1.));`,
+      final: 'outgoingLight=diffuseColor.rgb*mix(.80,1.02,smoothstep(.1,.5,t));' }, det: 0, cut: false, rim: 0.1, frost: false, vertPars: 'attribute vec3 eyeP; varying vec3 vE; uniform vec4 uEyeC;', vert: 'vE=eyeP;', fragPars: 'uniform vec3 eA,eB; uniform float uSlit,uGhost; uniform vec2 uLook; varying vec3 vE;', first: 'if(uGhost>0.&&uGhost>ign(gl_FragCoord.xy)*.98+.01) discard;',
     albedo: `vec2 e=vE.xy-uLook*vE.z; float r=length(e); float a=atan(e.y,e.x); float fib=vn3(vec3(a*9.,r*5.,1.))*.6+vn3(vec3(a*26.,r*9.,4.))*.4; vec3 ir=mix(eA*1.25,eB,smoothstep(.2,.86,r+.22*(fib-.5))); ir*=.72+.55*fib; ir=mix(ir,eB*.25,smoothstep(.74,.9,r));
       float sl=length(vec2(e.x/mix(.08,.6,uSlit),e.y/mix(.74,.64,uSlit))); float pu=smoothstep(1.04,.94,sl); ir=mix(ir,vec3(.004,.004,.006),pu); diffuseColor.rgb=mix(ir,vec3(.02,.015,.012),smoothstep(.93,.99,r));`,
     emissive: `totalEmissiveRadiance+=diffuseColor.rgb*(.16+.3*vMeanL())*(1.-smoothstep(.8,.95,length(vE.xy))); { vec3 q=vE; float g=smoothstep(.17,.1,length(q.xy-vec2(-.32,.42)))+.5*smoothstep(.09,.05,length(q.xy-vec2(.3,-.36))); totalEmissiveRadiance+=vec3(1.,.95,.88)*g*(.25+1.2*vMeanL()); }` });

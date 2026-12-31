@@ -27,6 +27,10 @@ Tuna, milk, jumper, catnip, baubles, yarn, cucumber, laser pointer, snowballs (q
 
 Gamepads work too. Picture quality adjusts itself and can be set in Settings, or with `?q=performance`, `high` or `ultra`. Settings can also show the frame rate.
 
+## Two looks
+
+Settings and the brush button switch between a realistic look and a hand-painted one, at any time, also in the middle of a fight. The hand-painted look (`src/gfx/painted.js`) rebuilds every shader: textures are repainted by a brush filter, light becomes flat washes that step from cool shade to warm lamplight, the cats get big painted eyes and simple coats, and a pen line is drawn where the depth of the picture bends. It skips most of the passes below, so it is also the lighter one to draw. All of it is original art made by the code.
+
 ## Graphics
 
 Every number that changes with quality is in `src/gfx/GraphicsSettings.js`. Any single one can be overridden in the address, for example `?q=high&ssr=0`.

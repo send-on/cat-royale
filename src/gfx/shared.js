@@ -5,6 +5,7 @@ export const U = {
   uVolR: { value: null }, uVolG: { value: null }, uVolB: { value: null }, uVolMin: { value: new THREE.Vector3(-10.4, 0.05, -7.4) }, uVolSize: { value: new THREE.Vector3(1, 1, 1) }, uVolN: { value: new THREE.Vector3(1, 1, 1) },
   uAmb: { value: 3.7 }, uKeyK: { value: 2.8 }, uFlick: { value: 1 }, uFrostC: { value: new THREE.Vector4(0, 0, 99, 0) }, uFrostY: { value: new THREE.Vector4(-10, 20, 0, 0) },
   uDet: { value: null }, uWn: { value: 0 }, uWa: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, uWb: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) },
+  uPaint: { value: 0 }, uPaintK: { value: 1.7 }, uVeil: { value: new THREE.Color(0.1, 0.15, 0.28) },
   uFogC: { value: new THREE.Color(0x141a2b) }, uFogD: { value: 0.012 }, uFl: { value: 3.5 }, uTop: { value: 6.95 }, uMeter: { value: new THREE.Vector2(0.085, 0.74) },
 };
 export const NOISE = /* glsl */`
@@ -18,7 +19,9 @@ float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)
 `;
 // Plain mode, for graphics chips that cannot manage the baked light: even light and no 3D textures.
 export const safe = { plain: false, detail: 2 };
-const PLAIN = `uniform float uAmb,uKeyK,uFlick;\nvoid volume(vec3 wp, vec3 n, out vec3 irr, out vec3 mean, out vec3 dir){ mean=vec3(.115,.088,.066)*uAmb; irr=mean*(.75+.35*n.y); dir=vec3(0.,.4,0.); }`;
+// which look is on, and how the painted one builds its shaders (painted.js fills this in)
+export const look = { on: false, paint: null };
+export const PLAIN = `uniform float uAmb,uKeyK,uFlick;\nvoid volume(vec3 wp, vec3 n, out vec3 irr, out vec3 mean, out vec3 dir){ mean=vec3(.115,.088,.066)*uAmb; irr=mean*(.75+.35*n.y); dir=vec3(0.,.4,0.); }`;
 // Indirect light baked into a 3D grid. Each colour stores its average and its direction.
 export const VOLUME = /* glsl */`
 uniform highp sampler3D uVolR,uVolG,uVolB; uniform vec3 uVolMin,uVolSize,uVolN; uniform float uAmb,uKeyK,uFlick;
@@ -44,9 +47,10 @@ export function lit(mat, o = {}) {
   const { vertPars = '', vert = '', vertEnd = '', fragPars = '', first = '', albedo = '', rough = '', normal = '', emissive = '', rim = 0.12, cut = true, frost = true, uniforms = {}, key = '', det = 1, sss = 0 } = o; const dl = det ? safe.detail : 0;
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U, uniforms);
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; varying vec3 vWN; ${dl ? 'varying vec3 vO;' : ''} uniform float uTime; uniform vec3 uCam;\n${vertPars}`)
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; varying vec3 vWN; ${dl || look.on ? 'varying vec3 vO;' : ''} uniform float uTime; uniform vec3 uCam;\n${vertPars}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${vert}`)
-      .replace('#include <project_vertex>', `${vertEnd}\n#include <project_vertex>\n{ vec4 w4=vec4(transformed,1.); vec3 n4=objectNormal;\n#ifdef USE_INSTANCING\nw4=instanceMatrix*w4; n4=mat3(instanceMatrix)*n4;\n#endif\n${dl ? 'vO=transformed;' : ''} vW=(modelMatrix*w4).xyz; vWN=mat3(modelMatrix)*n4; }`);
+      .replace('#include <project_vertex>', `${vertEnd}\n#include <project_vertex>\n{ vec4 w4=vec4(transformed,1.); vec3 n4=objectNormal;\n#ifdef USE_INSTANCING\nw4=instanceMatrix*w4; n4=mat3(instanceMatrix)*n4;\n#endif\n${dl || look.on ? 'vO=transformed;' : ''} vW=(modelMatrix*w4).xyz; vWN=mat3(modelMatrix)*n4; }`);
+    if (look.on) { if (o.paint?.vert) s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n${o.paint.vert}`); return look.paint(s, o, mat); }
     let L = THREE.ShaderChunk.lights_fragment_begin
       .replace('IncidentLight directLight;', 'IncidentLight directLight; vec3 vIrr,vMean,vDir; vec3 wN=normalize(geometryNormal*mat3(viewMatrix)); volume(vW,wN,vIrr,vMean,vDir); vec3 keyT=vMean*uKeyK;')
       .replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color*=keyT;')
@@ -65,7 +69,7 @@ export function lit(mat, o = {}) {
         ${dl ? 'outgoingLight*=.9+.1*smoothstep(.2,.6,dt1.a);' : ''}\n#include <opaque_fragment>\n{ float fd=length(vW-uCam); gl_FragColor.rgb=mix(uFogC,gl_FragColor.rgb,exp(-fd*fd*uFogD*uFogD-fd*uFogD*.35)); gl_FragColor.rgb=ok3(gl_FragColor.rgb); ${mat.transparent ? '' : `float gl=1.-roughnessFactor; gl_FragColor.a=1.-${det ? 'clamp(gl*gl*1.25,0.,.9)*smoothstep(.09,.0,length(fwidth(vWN)))' : '0.'};`} }`);
   };
   const k = 'cr|' + (safe.plain ? 'p' : '') + key + '|' + [vertPars, vert, vertEnd, fragPars, first, albedo, rough, normal, emissive].map((x) => x.length).join(',') + rim + cut + frost;
-  mat.customProgramCacheKey = () => k + det + '|' + sss + '|' + dl + (mat.transparent ? 't' : ''); return mat;
+  mat.userData.lit = 1; mat.customProgramCacheKey = () => (look.on ? 'pt|' + (mat.userData.brush ? 'b' : '') : '') + k + det + '|' + sss + '|' + dl + (mat.transparent ? 't' : ''); return mat;
 }
 // Fine detail for every surface, laid on along the face's own direction: smudges, scuffs, grain, and worn edges
 // wherever the surface bends sharply. det scales how battered a material gets.
