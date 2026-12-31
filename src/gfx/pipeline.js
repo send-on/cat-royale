@@ -2,7 +2,7 @@ import * as THREE from 'three'; import { U, pass, draw, rt } from './shared.js';
 // Scene in HDR, contact shade, bloom, then the film look: ACES tone curve, colour grade, vignette, grain.
 export class Pipeline {
   constructor(r, q) {
-    this.r = r; this.q = q; this.fx = { exposure: 1.25, flash: 0, hurt: 0, cold: 0, rush: 0, fade: 1, sat: 1.08, vig: 1, bloom: 1 };
+    this.r = r; this.q = q; this.fx = { exposure: 1.42, flash: 0, hurt: 0, cold: 0, rush: 0, fade: 1, sat: 1.08, vig: 1, bloom: 1 };
     this.mAo = pass(`uniform sampler2D uDp; uniform mat4 uPInv; uniform float uScl; uniform vec2 uPx;
       vec3 vp(vec2 u){ vec4 p=uPInv*vec4(vec3(u,texture(uDp,u).r)*2.-1.,1.); return p.xyz/p.w; }
       void main(){ float z=texture(uDp,vUv).r; if(z>=.99999){ o=vec4(1.); return; } vec3 P=vp(vUv); float d=-P.z; vec2 e=uPx; vec3 a=vp(vUv+vec2(e.x,0.))-P,b=P-vp(vUv-vec2(e.x,0.)),c=vp(vUv+vec2(0.,e.y))-P,f=P-vp(vUv-vec2(0.,e.y)); vec3 N=normalize(cross(abs(a.z)<abs(b.z)?a:b,abs(c.z)<abs(f.z)?c:f));

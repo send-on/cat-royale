@@ -1,10 +1,10 @@
 // Picture quality. The level is guessed from the device, can be chosen in Settings or with ?q=,
 // and a governor lowers or raises the render resolution to hold the frame rate.
 export const LEVELS = {
-  low: { name: 'low', pr: 1, maxPx: 0.75e6, msaa: 0, shadow: 1024, shells: 0, shellCats: 0, bloom: 4, points: 2, fireShadow: false, ao: 0, motes: 90, snow: 500, tex: 0.5, physical: false, lens: false, needles: 0.45, aniso: 2 },
-  medium: { name: 'medium', pr: 1.5, maxPx: 1.3e6, msaa: 2, shadow: 1536, shells: 8, shellCats: 3, bloom: 5, points: 3, fireShadow: false, ao: 0, motes: 180, snow: 900, tex: 1, physical: false, lens: false, needles: 0.7, aniso: 4 },
-  high: { name: 'high', pr: 2, maxPx: 2.6e6, msaa: 4, shadow: 2048, shells: 14, shellCats: 5, bloom: 6, points: 4, fireShadow: true, ao: 9, motes: 300, snow: 1600, tex: 1, physical: true, lens: true, needles: 1, aniso: 8 },
-  ultra: { name: 'ultra', pr: 2, maxPx: 5e6, msaa: 4, shadow: 4096, shells: 20, shellCats: 8, bloom: 6, points: 6, fireShadow: true, ao: 14, motes: 420, snow: 2400, tex: 1, physical: true, lens: true, needles: 1, aniso: 8 },
+  low: { name: 'low', catFar: 3.6, pr: 1, maxPx: 0.75e6, msaa: 0, shadow: 1024, shells: 0, shellCats: 0, bloom: 4, points: 2, fireShadow: false, ao: 0, motes: 90, snow: 500, tex: 0.5, physical: false, lens: false, needles: 0.45, aniso: 2 },
+  medium: { name: 'medium', catFar: 6, pr: 1.5, maxPx: 1.3e6, msaa: 2, shadow: 1536, shells: 8, shellCats: 3, bloom: 5, points: 3, fireShadow: false, ao: 0, motes: 180, snow: 900, tex: 1, physical: false, lens: false, needles: 0.7, aniso: 4 },
+  high: { name: 'high', catFar: 9, pr: 2, maxPx: 2.6e6, msaa: 4, shadow: 2048, shells: 14, shellCats: 5, bloom: 6, points: 4, fireShadow: true, ao: 9, motes: 300, snow: 1600, tex: 1, physical: true, lens: true, needles: 1, aniso: 8 },
+  ultra: { name: 'ultra', catFar: 12, pr: 2, maxPx: 5e6, msaa: 4, shadow: 4096, shells: 20, shellCats: 8, bloom: 6, points: 6, fireShadow: true, ao: 14, motes: 420, snow: 2400, tex: 1, physical: true, lens: true, needles: 1, aniso: 8 },
 };
 export function guessLevel(params, saved) {
   const q = params.get('q'); if (LEVELS[q]) return q; if (LEVELS[saved]) return saved;

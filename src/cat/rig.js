@@ -28,6 +28,8 @@ export class Rig {
     const roll = w.lie * 1.42 * (s.flopSide || 1) + lean; this.roll = roll;
     const dir = v().subVectors(ch, hip), pitch = Math.atan2(dir.y - (R.chest.y - R.hips.y), dir.z), yawB = Math.atan2(dir.x, dir.z) + Math.sin(ph) * 0.05 * (1 - gal) * (1 - still);
     const qB = qn().setFromEuler(new THREE.Euler(-pitch, yawB, roll * 0.35, 'YXZ')), arch = flex * 0.42 + w.loaf * 0.14 + s.fear * 0.35 + low * 0.18; const qh = this.Q[B.hips].copy(qB).multiply(qn().setFromAxisAngle(X, arch * 0.7 + (w.sit * 0.75))), qc = this.Q[B.chest].copy(qB).multiply(qn().setFromAxisAngle(X, -arch * 0.6 - rear * 0.5 - w.sit * 0.35));
+    // never let the shoulders rise out of reach of the front paws
+    if (w.air < 0.9 && !rear) { const r = v().copy(R.flu).sub(R.chest).applyQuaternion(qc).add(ch), L = R.flu.distanceTo(R.fll) + R.fll.distanceTo(R.flp), dz = r.z - (R.flp.z - 0.035 * w.sit), o = r.y - R.flp.y - Math.sqrt(Math.max(0.0004, (L * 0.985) ** 2 - dz * dz)); if (o > 0) ch.y -= o * (1 - w.air); }
     const sp = this.P[B.spine]; sp.lerpVectors(hip, ch, 0.47); sp.y += R.spine.y - lerp(R.hips.y, R.chest.y, 0.47) + arch * 0.085 + s.fear * 0.03; this.Q[B.spine].slerpQuaternions(qh, qc, 0.5);
     const stretch = 1 - sq * 0.5; this.S[B.spine] = stretch; this.S[B.hips] = this.S[B.chest] = 1 - sq * 0.35;
     // neck and head

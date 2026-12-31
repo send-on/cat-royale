@@ -1,0 +1,21 @@
+import * as THREE from 'three'; import { clamp, damp, dampAngle, wrapAngle, lerp } from '../core/math.js'; import { U } from '../gfx/shared.js';
+// Third-person camera for a small cat in a furnished house. Walls stop it, furniture melts away in front of it.
+export class Rig3 {
+  constructor(cam, world) { this.cam = cam; this.w = world; this.yaw = 0; this.pitch = 0.3; this.d = 2.6; this.focus = new THREE.Vector3(); this.idle = 9; this.fov = 62; this.slope = 0; this.ly = 0; this.close = 9; this.roll = 0; this.lift = 0; this.fresh = true; this.dir = new THREE.Vector3(); for (const b of world.boxes) b.cam = !!(b.wall || b.floor || b.stair || b.glass || b.y1 - b.y0 > 1.95 && b.cam !== false && b.x1 - b.x0 > 0.3 && b.z1 - b.z0 > 0.3) && b.cam !== false; }
+  look(dx, dy) { this.yaw = wrapAngle(this.yaw - dx); this.pitch = clamp(this.pitch + dy, -0.35, 1.15); this.idle = 0; }
+  snap(f) { this.yaw = f.yaw; this.pitch = 0.3; this.focus.set(f.x, f.y + 0.5, f.z); this.ly = f.y; this.fresh = true; this.idle = 0; }
+  update(dt, f, st, portrait, sens = {}) {
+    const sp = Math.hypot(f.vx, f.vz); this.idle += dt; if (f.grounded && sp > 0.6 && dt > 0) this.slope = damp(this.slope, clamp((f.y - this.ly) / (sp * dt), -0.8, 0.8), 3, dt); else this.slope = damp(this.slope, 0, 2, dt); this.ly = f.y;
+    // drift round behind the cat when the player is not steering the view
+    if (this.idle > 0.9 && sp > 1.2 && sens.follow !== false) { const d = wrapAngle(Math.atan2(f.vx, f.vz) - this.yaw), k = Math.sin(Math.min(Math.abs(d), Math.PI - 0.25)) * (Math.abs(d) > 2.5 ? 0.25 : 1); this.yaw = wrapAngle(this.yaw + clamp(d, -1, 1) * k * Math.min(1, (this.idle - 0.9) * 1.5) * dt * (f.ab?.k === 'zoom' || f.ride ? 3.2 : 1.9)); this.pitch = damp(this.pitch, 0.3, 0.8, dt); }
+    const F = this.focus, tx = f.x, ty = f.y + 0.52, tz = f.z; F.x = damp(F.x, tx, 18, dt); F.z = damp(F.z, tz, 18, dt); F.y = damp(F.y, ty, f.grounded ? 9 : 7, dt); if (F.distanceTo(new THREE.Vector3(tx, ty, tz)) > 3) F.set(tx, ty, tz);
+    const base = clamp(this.pitch + (this.slope < 0 ? -this.slope * 0.62 : -this.slope * 0.2), -0.35, 1.2), want = (portrait ? 3.15 : 2.75) + (f.ab?.k === 'zoom' ? 0.5 : 0) + (f.k?.weight > 1.5 ? 0.15 : 0);
+    // three feelers: centre and both shoulders, so corners never cut into view
+    const w = this.w, dir = this.dir, sx = Math.cos(this.yaw) * 0.12, sz = -Math.sin(this.yaw) * 0.12, reach = (p) => { const cp = Math.cos(p); dir.set(-Math.sin(this.yaw) * cp, Math.sin(p), -Math.cos(this.yaw) * cp); let L = w.ray(F.x, F.y, F.z, dir.x, dir.y, dir.z, want, 0.17, true); for (const s of [-1, 1]) L = Math.min(L, w.ray(F.x + sx * s, F.y, F.z + sz * s, dir.x, dir.y, dir.z, want, 0.1, true)); return L; };
+    // with a wall close behind, look down from higher up instead of squeezing in
+    let up = 0, top = reach(base); if (top < 1.45) for (const e of [0.3, 0.55, 0.8, 1.0]) { const p = Math.min(1.25, base + e), l = reach(p); if (l > top + 0.12) { top = l; up = p - base; } if (top > 1.55) break; } this.lift = this.fresh ? up : damp(this.lift, up, up > this.lift ? 7 : 2.2, dt); let L = Math.max(0.35, reach(Math.min(1.25, base + this.lift)) - 0.02); if (this.fresh) { this.d = L; this.fresh = false; } this.d = L < this.d ? damp(this.d, L, 30, dt) : damp(this.d, L, 3.2, dt); if (this.d > L + 0.12) this.d = L + 0.12; this.close = this.d;
+    const c = this.cam; c.position.copy(F).addScaledVector(dir, this.d); if (this.d < 1.2) c.position.y = Math.min(c.position.y + (1.2 - this.d) * 0.16, F.y + 0.8); c.up.set(0, 1, 0); const la = new THREE.Vector3(F.x, F.y + 0.1 + (this.d < 1.2 ? 0.1 : 0), F.z); c.lookAt(la);
+    const T = st.trauma ** 2, t = U.uTime.value * 34; if (T > 0.001 && sens.shake !== false) { c.rotateX(Math.sin(t * 1.1) * 0.022 * T); c.rotateY(Math.sin(t * 1.37 + 2) * 0.022 * T); c.rotateZ(Math.sin(t * 0.93 + 4) * 0.032 * T); } this.roll = damp(this.roll, clamp(-(f.turn || 0) * 0.004 * Math.min(1, sp / 5), -0.03, 0.03), 5, dt); c.rotateZ(this.roll);
+    const kick = sens.shake === false ? st.kick * 0.4 : st.kick; this.fov = damp(this.fov, (portrait ? 74 : 62) + kick * 15 + Math.max(0, sp - 5) * 0.8, 9, dt); if (Math.abs(c.fov - this.fov) > 0.02) { c.fov = this.fov; c.updateProjectionMatrix(); } U.uFocus.value.set(f.x, f.y + 0.3, f.z); U.uCut.value = 1;
+  }
+}

@@ -10,7 +10,7 @@ export class CatModel {
     this.eyeMat = eyeMaterial(c); this.eyes = add(eyeGeometry(c.build), this.eyeMat); this.wh = add(whiskerGeometry(c.build), whiskerMat()); this.wh.receiveShadow = false;
     if (c.collar) this.collar = this.attach(collarMesh(c, b), 'neckM'); this.hat = hat; if (hat) this.attach(hatMesh(hat, b), 'head');
   }
-  attach(obj, bone) { obj.matrixAutoUpdate = false; obj.userData.bone = bone; this.body.add(obj); (this.att = this.att || []).push(obj); return obj; }
+  attach(obj, bone) { obj.matrixAutoUpdate = false; if (this.q.shells < 10) obj.traverse((o) => { o.castShadow = false; }); obj.userData.bone = bone; this.body.add(obj); (this.att = this.att || []).push(obj); return obj; }
   setJumper(on, mat) { if (on && !this.jumper) { const s = new THREE.SkinnedMesh(jumperGeometry(this.coat.build), mat); s.bindMode = 'detached'; s.bind(this.rig.skeleton, I); s.bindMatrixInverse.identity(); s.boundingSphere = this.skin.boundingSphere; s.castShadow = s.receiveShadow = true; this.body.add(s); this.jumper = s; } if (this.jumper) this.jumper.visible = on; }
   setDetail(level) { if (this.shells) this.shells.visible = level > 1; this.wh.visible = level > 0; this.skin.geometry = level > 0 ? this.skinHi : this.skinLo; }
   pose(dt, s) { this.rig.update(dt, s); if (this.att) for (const a of this.att) { a.matrix.copy(this.rig[a.userData.bone]); a.matrixWorldNeedsUpdate = true; } this.u.uPuff.value = this.rig.puff; const e = this.eyeMat.eyeU; e.uSlit.value = this.rig.slit; e.uGhost.value = this.u.uGhost.value; }

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 export const U = {
   uTime: { value: 0 }, uCam: { value: new THREE.Vector3() }, uFocus: { value: new THREE.Vector3(0, -99, 0) }, uCut: { value: 0 },
   uVolR: { value: null }, uVolG: { value: null }, uVolB: { value: null }, uVolMin: { value: new THREE.Vector3(-10.4, 0.05, -7.4) }, uVolSize: { value: new THREE.Vector3(1, 1, 1) }, uVolN: { value: new THREE.Vector3(1, 1, 1) },
-  uAmb: { value: 3.1 }, uKeyK: { value: 2.6 }, uFlick: { value: 1 }, uFrostC: { value: new THREE.Vector4(0, 0, 99, 0) }, uFrostY: { value: new THREE.Vector4(-10, 20, 0, 0) },
+  uAmb: { value: 3.7 }, uKeyK: { value: 2.8 }, uFlick: { value: 1 }, uFrostC: { value: new THREE.Vector4(0, 0, 99, 0) }, uFrostY: { value: new THREE.Vector4(-10, 20, 0, 0) },
   uFogC: { value: new THREE.Color(0x141a2b) }, uFogD: { value: 0.012 },
 };
 export const NOISE = /* glsl */`

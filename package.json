@@ -12,6 +12,8 @@
     "test": "node tools/sim-test.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/figtree": "^6.0.1",
+    "@fontsource/cherry-bomb-one": "^6.0.1",
     "three": "^0.187.0"
   },
   "devDependencies": {
