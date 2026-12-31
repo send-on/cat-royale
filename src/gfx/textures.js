@@ -2,13 +2,13 @@ import * as THREE from 'three'; import { rng, clamp, lerp, smooth, TAU } from '.
 // Every surface in the house is painted here in code: colour, relief and polish, all tileable.
 let SCALE = 1, ANISO = 4; export const setTextureQuality = (s, a) => { SCALE = s; ANISO = a; };
 export const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-function noise(S, f, oct = 4, seed = 1, fy = f) { // tileable value noise, 0..1
+export function noise(S, f, oct = 4, seed = 1, fy = f) { // tileable value noise, 0..1
   const o = new Float32Array(S * S); let amp = 1, tot = 0; for (let k = 0; k < oct; k++) { const nx = Math.min(S, f << k), ny = Math.min(S, fy << k), r = rng(seed * 77 + k), g = new Float32Array(nx * ny); for (let i = 0; i < g.length; i++) g[i] = r(); const xs = new Float32Array(S), xi = new Int32Array(S); for (let x = 0; x < S; x++) { const u = (x / S) * nx, i = Math.floor(u); let t = u - i; xs[x] = t * t * (3 - 2 * t); xi[x] = i; }
     for (let y = 0; y < S; y++) { const v = (y / S) * ny, j = Math.floor(v); let t = v - j; t = t * t * (3 - 2 * t); const a = (j % ny) * nx, b = ((j + 1) % ny) * nx; for (let x = 0; x < S; x++) { const i = xi[x], i2 = (i + 1) % nx, s = xs[x]; o[y * S + x] += amp * ((g[a + i] * (1 - s) + g[a + i2] * s) * (1 - t) + (g[b + i] * (1 - s) + g[b + i2] * s) * t); } } tot += amp; amp *= 0.5; }
   for (let i = 0; i < o.length; i++) o[i] /= tot; return o;
 }
 // fn(x, y, u, v, i) -> [r, g, b, height, roughness] with colours 0..1 (sRGB)
-function surface(size, fn, relief = 1, setup = () => 0) {
+export function surface(size, fn, relief = 1, setup = () => 0) {
   const S = Math.max(64, Math.round(size * SCALE)), ctx = setup(S), H = new Float32Array(S * S), col = new Uint8Array(S * S * 4), nr = new Uint8Array(S * S * 4), ro = new Uint8Array(S * S * 4);
   for (let y = 0, i = 0; y < S; y++) for (let x = 0; x < S; x++, i++) { const o = fn(x, y, x / S, y / S, i, ctx, S); col[i * 4] = clamp(o[0]) * 255; col[i * 4 + 1] = clamp(o[1]) * 255; col[i * 4 + 2] = clamp(o[2]) * 255; col[i * 4 + 3] = 255; H[i] = o[3]; ro[i * 4] = 255; ro[i * 4 + 1] = clamp(o[4]) * 255; ro[i * 4 + 2] = clamp(o[5] || 0) * 255; ro[i * 4 + 3] = 255; }
   const k = (relief * S) / 256; for (let y = 0, i = 0; y < S; y++) for (let x = 0; x < S; x++, i++) { const dx = (H[y * S + ((x + 1) % S)] - H[y * S + ((x + S - 1) % S)]) * k, dy = (H[((y + 1) % S) * S + x] - H[((y + S - 1) % S) * S + x]) * k, l = 1 / Math.hypot(dx, dy, 1); nr[i * 4] = (-dx * l * 0.5 + 0.5) * 255; nr[i * 4 + 1] = (-dy * l * 0.5 + 0.5) * 255; nr[i * 4 + 2] = (l * 0.5 + 0.5) * 255; nr[i * 4 + 3] = 255; }
@@ -22,7 +22,7 @@ export function detailTexture(S = 512) {
   for (let i = 0; i < H.length; i++) H[i] = g[i] * 0.55 + sp[i] * 0.3 - sc[i] * 0.35; for (let y = 0, i = 0; y < S; y++) for (let x = 0; x < S; x++, i++) { const dx = H[y * S + ((x + 1) % S)] - H[y * S + ((x + S - 1) % S)], dy = H[((y + 1) % S) * S + x] - H[((y + S - 1) % S) * S + x]; d[i * 4] = clamp(0.5 - dx * 1.6) * 255; d[i * 4 + 1] = clamp(0.5 - dy * 1.6) * 255; d[i * 4 + 2] = clamp((s[i] - 0.5) * 2.1 + 0.42 + (st[i] - 0.5) * 0.35) * 255; d[i * 4 + 3] = clamp((g[i] - 0.5) * 1.3 + 0.5 + sc[i] * 0.5) * 255; }
   const t = new THREE.DataTexture(d, S, S); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = ANISO; t.needsUpdate = true; return t;
 }
-const mix3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)], hex = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255];
+export const mix3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)], hex = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255];
 
 export const paint = {
   planks: (a = 0x8a5a34, b = 0x5d3a20, n = 8) => surface(1024, (x, y, u, v, i, c, S) => { const row = Math.floor(v * n), f = v * n - row, off = c.o[row], uu = (u + off) % 1, seg = Math.floor(uu * 2), g = uu * 2 - seg, id = row * 2 + seg, sh = c.s[id]; const gy = Math.floor(((v * n * 0.21 + sh * 7) % 1) * S), gi = gy * S + x, gr = c.g[gi], kn = c.k[(((y + sh * 997) | 0) % S) * S + x]; const ring = Math.sin((gr * 9 + kn * 5 + f * 1.6) * 7) * 0.5 + 0.5; const e = Math.min(f, 1 - f) * S / n, e2 = Math.min(g, 1 - g) * S / 2, gap = smooth(2.4, 0.6, Math.min(e, e2)); let m = mix3(hex(a), hex(b), clamp(ring * 0.5 + gr * 0.45 + (sh - 0.5) * 0.7)); const l = (0.84 + sh * 0.3) * (1 - gap * 0.72); return [m[0] * l, m[1] * l, m[2] * l, -gap * 1.4 + ring * 0.09 - gr * 0.12, 0.34 + gr * 0.22 + gap * 0.4]; }, 1.2, (S) => { const r = rng(5); return { g: noise(S, 3, 6, 3, 96), k: noise(S, 3, 3, 8, 5), o: Array.from({ length: n }, () => r()), s: Array.from({ length: n * 2 }, () => r()) }; }),

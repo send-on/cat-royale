@@ -1,28 +1,17 @@
-import { Kit } from './kit.js'; import { World } from './collide.js'; import { rng, TAU } from '../core/math.js'; import * as F from './furniture.js'; import * as X from './christmas.js';
+import { Kit } from '../kit.js'; import { World } from '../collide.js'; import { rng } from '../../core/math.js'; import * as F from '../furniture.js'; import * as X from '../christmas.js'; import { builder } from '../builder.js';
 // The plan. x runs west to east, z north to south, metres. Ground floor at 0, upper floor at 3.5.
 // Ground: living room (double height), dining room, hall with the stairs, kitchen, playroom.
 // Upper:  gallery and landing round the void, main bedroom, kids' room, bathroom, wrapping room.
-export const F2 = 3.5, C1 = 3.2, C2 = 6.6, TH = 0.1;
-export const ROOMS = [
+const F2 = 3.5, C1 = 3.2, C2 = 6.6;
+const ROOMS = [
   { id: 'Living room', x0: -10, x1: -1.5, z0: -7, z1: 2, f: 0 }, { id: 'Dining room', x0: -10, x1: -1.5, z0: 2, z1: 7, f: 0 }, { id: 'Hall', x0: -1.5, x1: 2.5, z0: -7, z1: 7, f: 0 }, { id: 'Kitchen', x0: 2.5, x1: 10, z0: -7, z1: 0.6, f: 0 }, { id: 'Playroom', x0: 2.5, x1: 10, z0: 0.6, z1: 7, f: 0 },
   { id: 'Gallery', x0: -10, x1: -1.5, z0: -7, z1: 2, f: 1 }, { id: 'Main bedroom', x0: -10, x1: -1.5, z0: 2, z1: 7, f: 1 }, { id: 'Landing', x0: -1.5, x1: 2.5, z0: -7, z1: 7, f: 1 }, { id: "Kids' room", x0: 2.5, x1: 10, z0: -7, z1: 0, f: 1 }, { id: 'Bathroom', x0: 2.5, x1: 10, z0: 0, z1: 3.4, f: 1 }, { id: 'Wrapping room', x0: 2.5, x1: 10, z0: 3.4, z1: 7, f: 1 },
 ];
-export const VOID = { x0: -10, x1: -4.2, z0: -7, z1: 0.2 };
-export const roomAt = (x, y, z) => ROOMS.find((r) => r.f === (y > F2 - 0.5 ? 1 : 0) && x >= r.x0 && x < r.x1 && z >= r.z0 && z < r.z1);
+const VOID = { x0: -10, x1: -4.2, z0: -7, z1: 0.2 };
 
-export function buildHouse(detail = 1) {
+export function build(detail = 1) {
   const W = new World(), K = new Kit(W, detail), H = { world: W, kit: K, spawns: [], presents: [], loot: [], props: [], tree: null, emit: [], anims: [], windows: [], warm: [] }; K.H = H; const r = (K.r = rng(2024));
-  // wall along x (ax='x', at z) or along z. sideA faces the negative side, sideB the positive side
-  const wall = (ax, at, a, b, y0, y1, A, Bm, open = [], o = {}) => {
-    const piece = (p, q, c, d, nav = true) => { if (q - p < 0.01 || d - c < 0.01) return; for (const [s, m] of [[-1, A], [1, Bm]]) { if (!m) continue; const w = q - p, h = d - c, mid = (p + q) / 2, S = 0.8, op = { b: 0, uv: S, noswap: 1, ou: mid * S, ov: (c + h / 2) * S }; ax === 'x' ? K.box(m[0], m[1], w, h, TH, mid, c, at + (s * TH) / 2, op) : K.box(m[0], m[1], TH, h, w, at + (s * TH) / 2, c, mid, op); } const cA = (A || Bm)[2] || 0x8a8375; ax === 'x' ? K.solid((p + q) / 2, c, at, q - p, d - c, TH * 2, { color: cA, wall: 1 }) : K.solid(at, c, (p + q) / 2, TH * 2, d - c, q - p, { color: cA, wall: 1 }); };
-    const os = [...open].sort((u, v) => u.a - v.a); let p = a; for (const w of os) { piece(p, w.a, y0, y1); if (w.y0 > 0) piece(w.a, w.b, y0, y0 + w.y0); piece(w.a, w.b, y0 + w.y1, y1); p = w.b; } piece(p, b, y0, y1);
-    // skirting, dado rail, panelling and cornice on each side
-    for (const [s, m] of [[-1, A], [1, Bm]]) { if (!m || m[3] === 'bare') continue; const face = at + s * (TH + 0.001), run = (u, v) => { const L = v - u, c = (u + v) / 2, put = (mat, col, h, d, y, bb = 0.006) => { const t = face + (s * d) / 2; ax === 'x' ? K.box(mat, col, L, h, d, c, y, t, { b: bb, uv: 0.7 }) : K.box(mat, col, d, h, L, t, y, c, { b: bb, uv: 0.7 }); }; const tc = m[4] || 0xe9e0cf; put('trim', tc, 0.15, 0.022, y0); if (m[3] === 'panel') { put('trim', tc, 0.8, 0.01, y0 + 0.12, 0); put('trim', tc, 0.045, 0.035, y0 + 0.9, 0.01); const n = Math.max(1, Math.round(L / 0.85)), pw = L / n; if (L > 0.4) for (let i = 0; i < n; i++) { const pc = u + (i + 0.5) * pw; for (const [dw, dh, dx, dy] of [[pw - 0.16, 0.022, 0, 0.24], [pw - 0.16, 0.022, 0, 0.8], [0.022, 0.58, -(pw - 0.16) / 2, 0.24], [0.022, 0.58, (pw - 0.16) / 2, 0.24]]) { const t = face + s * 0.017; ax === 'x' ? K.box('trim', tc, dw, dh, 0.016, pc + dx, y0 + dy, t, { b: 0.005 }) : K.box('trim', tc, 0.016, dh, dw, t, y0 + dy, pc + dx, { b: 0.005 }); } } } if (!o.nocrown) { put('trim', tc, 0.07, 0.07, y1 - 0.07, 0.02); put('trim', tc, 0.03, 0.035, y1 - 0.11, 0.01); } }; let q = a; for (const w of os) { if (w.y0 > 0.95) continue; run(q, w.a - 0.09); q = w.b + 0.09; } run(q, b); }
-    for (const w of os) { const casing = (s, m) => { if (!m) return; const f = at + s * (TH + 0.012), c = (w.a + w.b) / 2, col = 0xeae1d0, bx = (ww, hh, dd, along, y, z) => (ax === 'x' ? K.box('trim', col, ww, hh, dd, along, y, z, { b: 0.008 }) : K.box('trim', col, dd, hh, ww, z, y, along, { b: 0.008 })); for (const e of [w.a - 0.045, w.b + 0.045]) bx(0.09, w.y1 - w.y0 + (w.y0 ? 0.09 : 0), 0.03, e, y0 + w.y0 - (w.y0 ? 0.045 : 0), f); bx(w.b - w.a + 0.24, 0.12, 0.04, c, y0 + w.y1, f); bx(w.b - w.a + 0.3, 0.03, 0.07, c, y0 + w.y1 + 0.12, f + s * 0.012); if (w.y0) { bx(w.b - w.a + 0.26, 0.04, 0.13, c, y0 + w.y0 - 0.04, f + s * 0.04); } }; casing(-1, A); casing(1, Bm);
-      const col = 0xe4dbc9; if (!w.win) for (const e of [w.a, w.b]) ax === 'x' ? K.box('trim', col, 0.02, w.y1, TH * 2 + 0.03, e, y0, at, { b: 0.004 }) : K.box('trim', col, TH * 2 + 0.03, w.y1, 0.02, at, y0, e, { b: 0.004 }); if (w.win) { const c = (w.a + w.b) / 2, ww = w.b - w.a, hh = w.y1 - w.y0; K.at(ax === 'x' ? c : at, y0 + w.y0, ax === 'x' ? at : c, ax === 'x' ? (A ? Math.PI : 0) : A ? -Math.PI / 2 : Math.PI / 2, () => F.window(K, ww, hh, w)); H.windows.push({ x: ax === 'x' ? c : at, y: y0 + w.y0 + hh / 2, z: ax === 'x' ? at : c, ax, w: ww, h: hh, s: A ? -1 : 1 }); W.add(...(ax === 'x' ? [w.a, y0 + w.y0, at - 0.06, w.b, y0 + w.y1, at + 0.06] : [at - 0.06, y0 + w.y0, w.a, at + 0.06, y0 + w.y1, w.b]), { glass: true, color: [0.05, 0.07, 0.14] }); } }
-  };
-  const slab = (x0, z0, x1, z1, y, th, mat, col = 0xffffff, ceil = null, uv = 0.6) => { K.box(mat, col, x1 - x0, 0.06, z1 - z0, (x0 + x1) / 2, y - 0.06, (z0 + z1) / 2, { b: 0, uv, noswap: 1, ou: ((x0 + x1) / 2) * uv, ov: ((z0 + z1) / 2) * uv }); if (ceil) K.box('paint', ceil, x1 - x0, 0.04, z1 - z0, (x0 + x1) / 2, y - th, (z0 + z1) / 2, { b: 0 }); W.add(x0, y - th, z0, x1, y, z1, { color: mat.startsWith('floor') ? [0.24, 0.13, 0.07] : [0.45, 0.44, 0.4], floor: 1 }); };
-  const win = (a, b, o = {}) => ({ a, b, y0: 0.95, y1: 2.55, win: 1, ...o }), door = (a, b, y1 = 2.25) => ({ a, b, y0: 0, y1 });
+  const { wall, slab, win, door } = builder(K, W, H);
   const pL = ['paperLiving', 0xffffff, 0x33493c, 'panel'], pD = ['paperDining', 0xffffff, 0x6a3a38, 'panel'], pH = ['paperHall', 0xffffff, 0xb8aa90, 'panel'], pK = ['paint', 0xdfe3d2, 0xc4c8b6, 'bare2'], pP = ['paint', 0xe7c98f, 0xc9ac78, 'panel'], pM = ['paperMaster', 0xffffff, 0x46506c, 'panel'], pC = ['paperKids', 0xffffff, 0x8aa2b0, 'panel'], pB = ['subway', 0xffffff, 0xd8d4c8, 'bare2'], pW = ['paperWrap', 0xffffff, 0xb99a80, 'panel'];
   // ---------- ground floor
   K.zone = 'g'; slab(-10, -7, -1.5, 7, 0, 0.4, 'floor'); slab(-1.5, -7, 2.5, 7, 0, 0.4, 'floor'); slab(2.5, -7, 10, 0.6, 0, 0.4, 'tile', 0xffffff, null, 0.5); slab(2.5, 0.6, 10, 7, 0, 0.4, 'floorUp');
@@ -50,7 +39,11 @@ export function buildHouse(detail = 1) {
 }
 
 const DOWN = ['g', 'gw', 'gm', 'ge', 'uf', 'st', 'living', 'dining', 'hall', 'kitchen', 'play', 'tree', 'dress'], UP = ['uf', 'uw', 'um', 'ue', 'roof', 'gallery', 'dress', 'st'];
-export const SEES = {
+const SEES = {
   'Living room': ['g', 'gw', 'gm', 'uf', 'uw', 'um', 'roof', 'st', 'living', 'dining', 'hall', 'kitchen', 'gallery', 'tree', 'dress'], 'Dining room': ['g', 'gw', 'gm', 'uf', 'uw', 'roof', 'st', 'living', 'dining', 'hall', 'play', 'tree', 'dress'], Hall: [...DOWN, 'um', 'uw', 'roof', 'gallery'], Kitchen: ['g', 'gm', 'ge', 'uf', 'st', 'hall', 'kitchen', 'play', 'living', 'tree', 'dress', 'gw'], Playroom: ['g', 'gm', 'ge', 'uf', 'st', 'hall', 'kitchen', 'play', 'dining', 'dress', 'gw'],
   Gallery: [...UP, 'g', 'gw', 'gm', 'living', 'hall', 'dining', 'tree', 'master', 'kids', 'wrapping'], Landing: [...UP, 'g', 'gw', 'gm', 'living', 'hall', 'tree', 'master', 'kids', 'wrapping'], 'Main bedroom': ['uf', 'uw', 'um', 'roof', 'gallery', 'dress', 'st', 'master', 'gw', 'tree', 'living', 'wrapping', 'ue'], "Kids' room": [...UP, 'kids', 'bath', 'gw', 'tree', 'living'], Bathroom: ['uf', 'um', 'ue', 'roof', 'kids', 'bath', 'wrapping', 'dress'], 'Wrapping room': [...UP, 'bath', 'wrapping', 'master'],
 };
+
+const IN = (e, T) => { const [x, y, z] = [e.elements[12], e.elements[13], e.elements[14]]; return Math.hypot(x - T.x, z - T.z) < 1.8 && y > 0.3 ? 'tree' : (y > 3.3 ? 'u' : 'g') + (x < -1.5 ? 'w' : x < 2.5 ? 'm' : 'e'); };
+const tree = { x: -6.1, z: -5.0, h: 5.7, r: 1.55 };
+export const place = { id: 'house', f2: F2, rooms: ROOMS, void: VOID, sees: SEES, tree, ext: { x0: -10, x1: 10, z0: -7, z1: 7 }, top: 6.42, h: 6.6, zone: (m) => IN(m, tree), menu: { x: -6.6, y: 0.44, z: -1.7 }, vacs: [{ x: 0.2, z: 1.2, y: 0 }, { x: 5.6, z: -2, y: F2 }], final: (n, rm) => rm.id !== 'Hall', stairs: [1.1, 2.4, -1.2, 4.2], first: ['Living room', 'Hall', 'Kitchen', 'Gallery', 'Main bedroom'], outside: 'yard', build };

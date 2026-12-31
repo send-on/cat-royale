@@ -5,7 +5,7 @@ export const U = {
   uVolR: { value: null }, uVolG: { value: null }, uVolB: { value: null }, uVolMin: { value: new THREE.Vector3(-10.4, 0.05, -7.4) }, uVolSize: { value: new THREE.Vector3(1, 1, 1) }, uVolN: { value: new THREE.Vector3(1, 1, 1) },
   uAmb: { value: 3.7 }, uKeyK: { value: 2.8 }, uFlick: { value: 1 }, uFrostC: { value: new THREE.Vector4(0, 0, 99, 0) }, uFrostY: { value: new THREE.Vector4(-10, 20, 0, 0) },
   uDet: { value: null }, uWn: { value: 0 }, uWa: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, uWb: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) },
-  uFogC: { value: new THREE.Color(0x141a2b) }, uFogD: { value: 0.012 },
+  uFogC: { value: new THREE.Color(0x141a2b) }, uFogD: { value: 0.012 }, uFl: { value: 3.5 }, uTop: { value: 6.95 }, uMeter: { value: new THREE.Vector2(0.085, 0.74) },
 };
 export const NOISE = /* glsl */`
 float h11(float p){ p=fract(p*.1031); p*=p+33.33; p*=p+p; return fract(p); }
@@ -51,7 +51,7 @@ export function lit(mat, o = {}) {
       .replace('IncidentLight directLight;', 'IncidentLight directLight; vec3 vIrr,vMean,vDir; vec3 wN=normalize(geometryNormal*mat3(viewMatrix)); volume(vW,wN,vIrr,vMean,vDir); vec3 keyT=vMean*uKeyK;')
       .replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color*=keyT;')
       .replace('vec3 irradiance = getAmbientLightIrradiance( ambientLightColor );', 'vec3 irradiance = vIrr*PI;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; varying vec3 vWN; uniform float uTime,uCut,uFogD; uniform vec3 uCam,uFocus,uFogC; ${dl ? 'varying vec3 vO; uniform sampler2D uDet;' : ''} vec4 dt1,dt2; vec3 dtA,dtB; float dtK,dtW;\n${NOISE}${safe.plain ? PLAIN : VOLUME}${FROST}\n${fragPars}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; varying vec3 vWN; uniform float uTime,uCut,uFogD,uFl; uniform vec3 uCam,uFocus,uFogC; ${dl ? 'varying vec3 vO; uniform sampler2D uDet;' : ''} vec4 dt1,dt2; vec3 dtA,dtB; float dtK,dtW;\n${NOISE}${safe.plain ? PLAIN : VOLUME}${FROST}\n${fragPars}`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${cut ? 'if(uCut>0.){ vec3 cd=uFocus-uCam; float cl=length(cd); cd/=cl; vec3 cq=vW-uCam; float ct=dot(cq,cd); float cr=length(cq-cd*ct); float ck=0.; if(ct<cl-.12&&vW.y>uFocus.y-.17) ck=smoothstep(.62,.34,cr)*smoothstep(cl-.12,cl-.4,ct); ck=max(ck,abs(vWN.y)<.5?smoothstep(1.05,.65,length(cq)):smoothstep(.75,.4,length(cq))); if(ck*uCut>ign(gl_FragCoord.xy)*.96+.02) discard; }' : ''}\n${first}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${dl ? DET(dl, det) : ''}\n${albedo}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${dl ? 'roughnessFactor=clamp(roughnessFactor*(.62+.76*dt2.b)+(dt1.a-.5)*.16+dtW*.22,.035,1.);' : ''}\n${rough}\n${frost ? 'float fz=frostAt(vW); if(fz>.001){ float fn=vn3(vW*9.)*.5+vn3(vW*31.)*.35+vn3(vW*90.)*.15; float fk=smoothstep(.62-fz*.55,.9-fz*.45,fn+fz*.12)*fz; float up=.55+.45*smoothstep(-.2,.8,normalize(vWN).y); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.76,.92),fk*up*.82); roughnessFactor=mix(roughnessFactor,.32,fk*.6); }' : ''}`)
@@ -72,7 +72,7 @@ export function lit(mat, o = {}) {
 const DET = (dl, k) => `{ vec3 fx=dFdx(vO), fy=dFdy(vO); vec3 on=abs(cross(fx,fy)); vec2 du; if(on.y>=max(on.x,on.z)){ du=vO.xz; dtA=vec3(1.,0.,0.); dtB=vec3(0.,0.,1.); } else if(on.x>on.z){ du=vO.zy; dtA=vec3(0.,0.,1.); dtB=vec3(0.,1.,0.); } else { du=vO.xy; dtA=vec3(1.,0.,0.); dtB=vec3(0.,1.,0.); }
   dt2=texture2D(uDet,du*.37+.31); ${dl > 1 ? 'dt1=texture2D(uDet,du*2.9);' : 'dt1=texture2D(uDet,du*1.7);'} float px=max(length(fx),length(fy)); dtK=.5*smoothstep(.012,.001,px)*${k.toFixed(2)};
   float bend=length(fwidth(normalize(vWN)))/max(px,1e-4); dtW=smoothstep(35.,120.,bend)*smoothstep(.45,.72,dt1.a*.55+dt2.b*.5)*smoothstep(.01,.002,px)*${k.toFixed(2)};
-  float low=smoothstep(.16,.0,mod(vW.y+.02,3.5)); diffuseColor.rgb*=1.-(.1*smoothstep(.45,.8,dt2.b)+.14*low*dt2.b)*${Math.min(1, k).toFixed(2)}; diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.35+.035,dtW*.55); }`;
+  float low=smoothstep(.16,.0,mod(vW.y+.02,uFl)); diffuseColor.rgb*=1.-(.1*smoothstep(.45,.8,dt2.b)+.14*low*dt2.b)*${Math.min(1, k).toFixed(2)}; diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.35+.035,dtW*.55); }`;
 const quad = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)), null); quad.frustumCulled = false;
 const qs = new THREE.Scene(), qc = new THREE.Camera(); qs.add(quad); qs.matrixWorldAutoUpdate = false;
 export const pass = (frag, uniforms = {}, opts = {}) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, toneMapped: false, uniforms: { ...U, ...uniforms }, ...opts,

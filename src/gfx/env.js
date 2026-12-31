@@ -9,5 +9,5 @@ export function makeEnvironment(r, scene, size = 128) {
 // Image-based light taken from the game itself: stands in each room, photographs it all around in high dynamic range
 // and filters that for every roughness, so a bauble in the kitchen reflects the kitchen.
 export function photographRooms(r, scene, spots, size, before) {
-  const g = new THREE.PMREMGenerator(r), out = new Map(), auto = r.shadowMap.autoUpdate; for (const s of spots) { before(s); r.shadowMap.needsUpdate = true; const t = g.fromScene(scene, 0, 0.08, 60, { size, position: new THREE.Vector3(s.x, s.y, s.z) }); out.set(s.id, t.texture); } r.shadowMap.autoUpdate = auto; g.dispose(); r.setRenderTarget(null); return out;
+  const g = new THREE.PMREMGenerator(r), out = new Map(), auto = r.shadowMap.autoUpdate; for (const s of spots) { before(s); r.shadowMap.needsUpdate = true; const t = g.fromScene(scene, 0, 0.08, 60, { size, position: new THREE.Vector3(s.x, s.y, s.z) }); t.texture.dispose = () => t.dispose(); out.set(s.id, t.texture); } r.shadowMap.autoUpdate = auto; g.dispose(); r.setRenderTarget(null); return out;
 }

@@ -1,10 +1,18 @@
 # Silent Fight
 
-A Christmas cat battle royale for the browser. Pick Bowser, Reggie or Freya and be the last of ten cats in a two-floor house while the frost creeps in.
+A Christmas cat battle royale for the browser. Pick Bowser, Reggie or Freya and be the last of ten cats while the frost creeps in, in a two-floor house, a five-star hotel, a snowy forest or city streets.
 
 - **Bowser:** hits hardest. *Zoomies* bowls over every cat in the way.
 - **Reggie:** toughest. *Ragdoll flop* lands on everyone at once.
 - **Freya:** fastest, and jumps twice. *If I fits* hides in a box for a surprise attack.
+
+## Places
+
+Each level is one file in `src/world/places/` that builds itself and describes its rooms. It is loaded only when it is picked, together with its baked light (`public/light-<level>.pack`). Data files are fetched with a stamp of their contents, so a browser never mixes an old file with new code.
+
+## Items
+
+Tuna, milk, jumper, catnip, baubles, yarn, cucumber, laser pointer, snowballs (quick, and they slow cats down), big cracker (a bomb), snow globe (freezes everyone close), slippery fish, mistletoe (a rival fights for you) and giant cookie (you are enormous). Rules are in `src/game/match.js`, separate from the drawing in `src/game/stage.js`, and every random choice in a match comes from its seed.
 
 ## Controls
 
@@ -41,7 +49,7 @@ npm install
 npm run dev
 ```
 
-`npm run bake` rebuilds the cat meshes and the baked room light after the shapes or the house change. `npm test` plays whole matches with computer-controlled cats.
+`npm run bake` rebuilds the cat meshes and the baked light after the shapes or a level change. `npm test` plays whole matches with computer-controlled cats; `PLACE=forest npm test` picks the level.
 
 ## Credits
 

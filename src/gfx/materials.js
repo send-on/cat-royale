@@ -23,7 +23,7 @@ export function makeMaterials(q) {
   flat('art', artAtlas(), { roughness: 0.55 }); flat('books', bookAtlas(), { roughness: 0.7 }); M.art.userData.cut = 1;
   M.glow = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }); M.glow.name = 'glow';
   M.leaf = lit(new THREE.MeshStandardMaterial({ map: needleTex(), roughness: 0.75, side: THREE.DoubleSide, alphaTest: 0.36, vertexColors: true }), { key: 'leaf', det: 0, sss: 0.5, rim: 0.35, normal: 'normal=normalize(mix(normal,normalize((viewMatrix*vec4(vWN,0.)).xyz),.6));' }); M.leaf.name = 'leaf';
-  M.screen = new THREE.MeshBasicMaterial({ color: 0xffffff }); return M;
+  M.screen = new THREE.MeshBasicMaterial({ color: 0xffffff }); Object.defineProperty(M, '$', { value: { std, flat, q } }); return M;
 }
 function needleTex() {
   const S = 512, c = canvas(S, S), g = c.getContext('2d'), r = rng(9); g.clearRect(0, 0, S, S); g.lineCap = 'round';

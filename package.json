@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "bake": "node tools/bake-cats.mjs && node tools/bake-light.mjs",
+    "bake": "node tools/bake-cats.mjs && node tools/bake-light.mjs house && node tools/bake-light.mjs hotel && node tools/bake-light.mjs forest && node tools/bake-light.mjs city",
     "test": "node tools/sim-test.mjs"
   },
   "dependencies": {
