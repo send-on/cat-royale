@@ -13,6 +13,10 @@ A Christmas cat and dog battle royale for the browser. Pick one of three cats an
 
 The other places in a match go to some of the stars nobody picked and to the neighbours' cats.
 
+## Ghosts
+
+Nobody sits out. A pet that is knocked out comes back as a see-through ghost (`src/game/ghost.js`) that drifts through furniture but not through walls. It can knock things off shelves, spook rivals with a boo, and slide presents toward the pet it is helping. It cannot hurt anyone or be hurt. The match server runs the same rules, so it works with friends too, and a phone left alone stops counting as a player after a while.
+
 ## Places
 
 Each level is one file in `src/world/places/` that builds itself and describes its rooms. It is loaded only when it is picked, together with its baked light (`public/light-<level>.pack`). Data files are fetched with a stamp of their contents, so a browser never mixes an old file with new code.

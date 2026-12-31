@@ -1,7 +1,7 @@
 import * as THREE from 'three'; import { clamp, damp, dampAngle, wrapAngle, lerp, Spring } from '../core/math.js'; import { U } from '../gfx/shared.js'; import { P } from '../world/place.js';
 // Third-person camera for a small cat in a furnished house. Walls stop it, furniture melts away in front of it.
 export class Rig3 {
-  constructor(cam, world) { this.cam = cam; this.w = world; this.yaw = 0; this.pitch = 0.3; this.d = 2.6; this.focus = new THREE.Vector3(); this.idle = 9; this.fov = 62; this.slope = 0; this.ly = 0; this.close = 9; this.roll = 0; this.lift = 0; this.hid = 0; this.swing = this.sw = 0; this.fresh = true; this.dir = new THREE.Vector3(); this.la = new THREE.Vector3(); this.dip = new Spring(120, 13); this.fallV = 0; this.ax = this.az = 0; for (const b of world.boxes) b.cam = !!(b.wall || b.floor || b.stair || b.glass || b.y1 - b.y0 > 1.95 && b.cam !== false && b.x1 - b.x0 > 0.3 && b.z1 - b.z0 > 0.3) && b.cam !== false; }
+  constructor(cam, world) { this.cam = cam; this.w = world; this.yaw = 0; this.pitch = 0.3; this.d = 2.6; this.focus = new THREE.Vector3(); this.idle = 9; this.fov = 62; this.slope = 0; this.ly = 0; this.close = 9; this.roll = 0; this.lift = 0; this.hid = 0; this.swing = this.sw = 0; this.fresh = true; this.dir = new THREE.Vector3(); this.la = new THREE.Vector3(); this.dip = new Spring(120, 13); this.fallV = 0; this.ax = this.az = 0; world.sight(); }
   look(dx, dy) { this.yaw = wrapAngle(this.yaw - dx); this.pitch = clamp(this.pitch + dy, -0.35, 1.15); this.idle = 0; }
   snap(f) { this.yaw = f.yaw; this.pitch = 0.3; this.focus.set(f.x, f.y + 0.5, f.z); this.ly = f.y; this.fresh = true; this.idle = 0; }
   update(dt, f, st, portrait, sens = {}) {

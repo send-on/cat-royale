@@ -22,7 +22,7 @@ export class Reader {
   s() { const l = this.u(); if (this.n + l > this.b.length) throw new RangeError('short message'); const t = dec.decode(this.b.subarray(this.n, this.n + l)); this.n += l; return t; }
 }
 // never sent: objects both sides already have, scratch space, what only a computer cat thinks, and a few private counters
-const OBJ = new Set(['m', 'k', 'd', 'e', 'in', 'fx', 'brain', 'wall', 'ground', 'box', 'hit', 'house', 'world', 'nav', 'level', 'me', 'final', 'e2', 'last', 'color', 'hist', 'where_']), NUM = new Set(['levelId', 'demo', 'chill', 'pid', 'nextGold', 'time', 'still']), LISTS = new Set(['ev', 'q', 'tmp']);
+const OBJ = new Set(['m', 'k', 'd', 'e', 'in', 'fx', 'brain', 'wall', 'ground', 'box', 'hit', 'house', 'world', 'nav', 'level', 'me', 'final', 'e2', 'last', 'color', 'hist', 'where_', 'gh', 'pe', 'spook']), NUM = new Set(['levelId', 'demo', 'chill', 'pid', 'nextGold', 'time', 'still', 'nap', 'scareAt', 'pa']), LISTS = new Set(['ev', 'q', 'tmp']);
 const plain = (v) => v && typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype;
 const NONE = Symbol('none');
 

@@ -1,11 +1,11 @@
-import { clamp, damp, dampAngle, wrapAngle, lerp } from '../core/math.js'; import { KITS, ITEMS, LASTS } from './roster.js';
+import { clamp, damp, dampAngle, wrapAngle, lerp } from '../core/math.js'; import { KITS, ITEMS, LASTS } from './roster.js'; import { haunt } from './ghost.js';
 export const GRAV = 15.5;
 // One cat in the match: movement, claws, pounces and its special move. No drawing here.
 const TIED = new Set(['flop', 'howl', 'leap', 'roll', 'herd', 'twirl']); // moves that leave no paw free
 export class Fighter {
   constructor(m, id, name, kit, o = {}) {
     Object.assign(this, { m, id, name, kitId: kit, k: KITS[kit], x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, r: KITS[kit].r, h: 0.46, grounded: true, alive: true, armor: 0, item: null, n: 0, kos: 0, dealt: 0, knocked: 0, opened: 0, place: 0, human: false }, o); this.max = this.k.hp * (o.hpMul || 1); this.hp = this.max;
-    this.in = { x: 0, z: 0, jump: false, attack: false, hold: false, ability: false, use: false, aim: 0 }; this.cd = 0; this.swipe = null; this.combo = 0; this.comboT = 0; this.queue = 0; this.charge = 0; this.holdT = 0; this.pounce = null; this.stun = 0; this.inv = 0; this.ab = null; this.jumpsLeft = this.k.jumps; this.coyote = 0; this.jumpBuf = 0; this.nip = 0; this.root = 0; this.scare = 0; this.lastHit = 99; this.lastBy = null; this.still = 0; this.groom = 0; this.cold = 0; this.fx = {}; this.turn = 0; this.flash = 0; this.boxT = 0; this.ride = null; this.useT = 0; this.reveal = 0; this.dizzy = 0; this.slow = 0; this.ice = 0; this.slip = 0; this.giant = 0; this.charm = null;
+    this.in = { x: 0, z: 0, jump: false, attack: false, hold: false, ability: false, use: false, aim: 0 }; this.cd = 0; this.swipe = null; this.combo = 0; this.comboT = 0; this.queue = 0; this.charge = 0; this.holdT = 0; this.pounce = null; this.stun = 0; this.inv = 0; this.ab = null; this.jumpsLeft = this.k.jumps; this.coyote = 0; this.jumpBuf = 0; this.nip = 0; this.root = 0; this.scare = 0; this.lastHit = 99; this.lastBy = null; this.still = 0; this.groom = 0; this.cold = 0; this.fx = {}; this.turn = 0; this.flash = 0; this.boxT = 0; this.ride = null; this.useT = 0; this.reveal = 0; this.dizzy = 0; this.slow = 0; this.ice = 0; this.slip = 0; this.giant = 0; this.charm = null; this.ghost = false; this.rise = 0; this.calm = 0; this.pal = null; this.tricks = 0;
   }
   get speedMul() { return (this.nip > 0 ? 1.3 : 1) * (this.cold > 0.2 && !this.k.snow ? 0.88 : 1) * (this.root > 0 ? 0 : 1) * (this.slow > 0 ? 0.6 : 1) * (this.giant > 0 ? 0.94 : 1); }
   // a giant hits harder and reaches further
@@ -13,7 +13,7 @@ export class Fighter {
   get busy() { return this.stun > 0 || (this.ab?.k === 'flop'); }
   get hidden() { return this.ab?.k === 'box' && this.reveal <= 0; }
   update(dt) {
-    const I = this.in, k = this.k, m = this.m; this.lastHit += dt; for (const t of ['cd', 'comboT', 'inv', 'nip', 'root', 'scare', 'coyote', 'jumpBuf', 'flash', 'useT', 'reveal', 'dizzy', 'buffer', 'slow', 'ice', 'slip', 'giant']) if (this[t] > 0) this[t] = Math.max(0, this[t] - dt); if (this.stun > 0) this.stun -= dt; if (this.charm && (this.charm.t -= dt) <= 0) this.charm = null; if (this.giant > 0 && this.giant < 0.02) m.emit('shrink', { f: this });
+    if (this.ghost) return haunt(this, dt); const I = this.in, k = this.k, m = this.m; this.lastHit += dt; for (const t of ['cd', 'comboT', 'inv', 'nip', 'root', 'scare', 'coyote', 'jumpBuf', 'flash', 'useT', 'reveal', 'dizzy', 'buffer', 'slow', 'ice', 'slip', 'giant', 'calm']) if (this[t] > 0) this[t] = Math.max(0, this[t] - dt); if (this.stun > 0) this.stun -= dt; if (this.charm && (this.charm.t -= dt) <= 0) this.charm = null; if (this.giant > 0 && this.giant < 0.02) m.emit('shrink', { f: this });
     const mag = Math.min(1, Math.hypot(I.x, I.z)), want = mag > 0.08 && this.stun <= 0 ? Math.atan2(I.x, I.z) : null; let sp = k.speed * this.speedMul * mag, acc = this.grounded ? 14 : 4.5; const py = this.yaw;
     if (this.charge > 0) sp *= 0.32; if (this.swipe) sp *= 0.55;
     // special moves

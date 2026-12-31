@@ -1,5 +1,5 @@
 // One short code for the rules of the game and the shape of its places. A phone and the match server only play together when theirs match.
 import { createHash } from 'node:crypto'; import { readFileSync, readdirSync } from 'node:fs'; import { dirname, join } from 'node:path'; import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'), walk = (d) => readdirSync(join(root, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(d + '/' + e.name) : [d + '/' + e.name]));
-const DRAW = new Set(['view.js', 'things.js', 'outside.js']), files = [...['match', 'fighter', 'brain', 'nav', 'roster'].map((f) => `src/game/${f}.js`), 'src/core/math.js', 'src/net/wire.js', 'src/net/rules.js', ...walk('src/world').filter((f) => f.endsWith('.js') && !DRAW.has(f.split('/').pop()))].sort();
+const DRAW = new Set(['view.js', 'things.js', 'outside.js']), files = [...['match', 'fighter', 'brain', 'nav', 'roster', 'ghost'].map((f) => `src/game/${f}.js`), 'src/core/math.js', 'src/net/wire.js', 'src/net/rules.js', ...walk('src/world').filter((f) => f.endsWith('.js') && !DRAW.has(f.split('/').pop()))].sort();
 export function simVersion() { const h = createHash('sha256'); for (const f of files) h.update(f + '\0' + readFileSync(join(root, f), 'utf8').replace(/\r\n/g, '\n') + '\0'); return h.digest('hex').slice(0, 10); }

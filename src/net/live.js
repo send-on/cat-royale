@@ -1,7 +1,7 @@
 // A match that is really running on the match server. This side draws it a moment late so everyone moves smoothly,
 // and runs the player's own cat ahead of the server so it answers at once.
 import { clamp, wrapAngle } from '../core/math.js'; import { Fighter } from '../game/fighter.js'; import { Receiver, Reader, SUB, packInput, applyInput, sameInput, writeInputs, EDGES } from './wire.js'; import { TICK, SEND, BATCH, NetMatch } from './rules.js';
-const GLIDE = new Set(['x', 'y', 'z', 'yaw', 'vx', 'vy', 'vz', 'rx', 'ry', 'rz', 'r', 'lo', 'hi', 'charge', 'dizzy']), OWN = new Set(['jump', 'land', 'boing', 'swipe', 'pounce', 'wiggle', 'ability', 'abilityEnd', 'ambush', 'slam', 'howl', 'herd', 'bump', 'shake', 'piano', 'splash']), HIST = 256, WANT = 6;
+const GLIDE = new Set(['x', 'y', 'z', 'yaw', 'vx', 'vy', 'vz', 'rx', 'ry', 'rz', 'r', 'lo', 'hi', 'charge', 'dizzy']), OWN = new Set(['jump', 'land', 'boing', 'swipe', 'pounce', 'wiggle', 'ability', 'abilityEnd', 'ambush', 'slam', 'howl', 'herd', 'bump', 'shake', 'piano', 'splash', 'paw', 'boo']), HIST = 256, WANT = 6;
 const idle = { f: 0, x: 0, z: 0, a: 0 };
 export class LiveMatch extends NetMatch {
   constructor(house, nav, info, send) {
@@ -9,7 +9,7 @@ export class LiveMatch extends NetMatch {
     for (const f of this.fighters) { f.brain = f.human ? null : { mode: '', target: null, lose() { this.target = null; }, n: Math.floor(Math.random() * 12) }; } for (const k in this) { const v = this[k]; if (Array.isArray(v) && v.length && v[0] && typeof v[0] === 'object' && !['hist', 'queue', 'pairs', 'batch', 'ev'].includes(k)) this.T.set(k, new Map(v.map((o, i) => [i, o]))); }
   }
   // only the server decides these
-  hurt() {} ko() {} swat() {} jolt() {} use() {} take() { return false; } shove() {} unwrap() {} golden() {} burst() {} bat() {} chilled() { return false; }
+  hurt() {} ko() {} swat() {} jolt() {} use() {} take() { return false; } shove() {} unwrap() {} golden() {} burst() {} poke() {} boo() {} befriend() {} bat() {} chilled() { return false; }
   emit(k, o = {}) { if (!this.mute) this.ev.push({ k, ...o }); }
   ref(v) { return v && typeof v === 'object' && v.ref ? this.T.get(v.ref[0])?.get(v.ref[1]) || null : v; }
   put(o, c) { for (const [name, v] of c) { const i = name.indexOf('.'); if (i < 0) o[name] = v === SUB ? { hit: new Map(), bump: 0 } : this.ref(v); else { const a = name.slice(0, i); (o[a] || (o[a] = { hit: new Map(), bump: 0 }))[name.slice(i + 1)] = this.ref(v); } } }
@@ -30,7 +30,9 @@ export class LiveMatch extends NetMatch {
     for (const e of f.ev) this.fire(e); for (const [l, id] of gone) this.remove(l, id);
   }
   added(l, p) { if (l === 'presents' && !p.box) p.box = this.world.add(p.x - p.w / 2, p.y, p.z - p.d / 2, p.x + p.w / 2, p.y + p.h, p.z + p.d / 2, { cam: false, nav: false, present: p }); }
-  get passive() { return this.auto || !!this.srv.ride || this.srv.alive === false || this.sv.state === 'count'; }
+  // knocked out and not back as a ghost yet
+  get out() { return this.srv.alive === false && !this.srv.ghost; }
+  get passive() { return this.auto || !!this.srv.ride || this.out || this.sv.state === 'count'; }
   // takes the server's word for where my cat was, then plays my newer presses on top of it
   settle(now) {
     const me = this.me, S = this.srv, was = this.pos || me; if (S.x == null) return; const ox = was.x, oy = was.y, oz = was.z, oyaw = was.yaw; for (const k in S) { const v = S[k]; if (v && typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype) { const old = me[k]; me[k] = { ...v, hit: old && old.k === v.k && old.hit ? old.hit : new Map() }; } else me[k] = v; }
@@ -41,7 +43,7 @@ export class LiveMatch extends NetMatch {
   place(s) { const F = this.fighters, n = F.length * 3, W = this.where || (this.where = new Float32Array(n * (HIST + 1))), b = (s < 0 ? HIST : s % HIST) * n; F.forEach((f, i) => { if (i === this.seat) return; const q = b + i * 3; if (s === -1) { W[q] = f.x; W[q + 1] = f.y; W[q + 2] = f.z; } else { f.x = W[q]; f.y = W[q + 1]; f.z = W[q + 2]; } }); }
   noted(s) { const F = this.fighters, n = F.length * 3, W = this.where || (this.where = new Float32Array(n * (HIST + 1))), b = (s % HIST) * n; F.forEach((f, i) => { W[b + i * 3] = f.x; W[b + i * 3 + 1] = f.y; W[b + i * 3 + 2] = f.z; }); }
   // one tick of my own cat, with the gentle shove cats give each other when they stand too close
-  step(p) { const me = this.me; applyInput(me.in, p); Fighter.prototype.update.call(me, TICK); for (const b of this.fighters) { if (b === me || !b.alive || Math.abs(me.y - b.y) > 0.42) continue; const dx = b.x - me.x, dz = b.z - me.z, d = Math.hypot(dx, dz); if (d < 0.5 && d > 1e-4) { const q = (0.5 - d) * 0.5 * Math.min(1, TICK * 14), w = (b.k.weight / (me.k.weight + b.k.weight)) * 2; me.x -= (dx / d) * q * w; me.z -= (dz / d) * q * w; } } }
+  step(p) { const me = this.me; applyInput(me.in, p); Fighter.prototype.update.call(me, TICK); if (me.ghost) return; for (const b of this.fighters) { if (b === me || !b.alive || Math.abs(me.y - b.y) > 0.42) continue; const dx = b.x - me.x, dz = b.z - me.z, d = Math.hypot(dx, dz); if (d < 0.5 && d > 1e-4) { const q = (0.5 - d) * 0.5 * Math.min(1, TICK * 14), w = (b.k.weight / (me.k.weight + b.k.weight)) * 2; me.x -= (dx / d) * q * w; me.z -= (dz / d) * q * w; } } }
   // one picture: dt seconds have gone by and `I` is what the player is pressing
   frame(dt, I, now) {
     const me = this.me; this.pend |= packInput(I).f & EDGES; this.want = I; if (this.pos) { me.x = this.pos.x; me.y = this.pos.y; me.z = this.pos.z; } if (this.off == null) return;
@@ -50,17 +52,17 @@ export class LiveMatch extends NetMatch {
     if (this.pairs.length && this.pt) { const k = clamp((this.rt - this.at) / Math.max(1, this.pt - this.at)); for (const [o, n, a, b] of this.pairs) o[n] = a + b * k; }
     // my cat: whole ticks, a touch faster or slower to keep my presses arriving just in time
     if (this.fresh !== false && this.lead < -8 && this.ack >= (this.leapt || 0)) this.leap(Math.ceil(WANT - this.lead)); this.acc += dt * (1 + (Math.abs(this.lead - WANT) > 1.5 ? clamp((WANT - this.lead) * 0.02, -0.06, 0.12) : 0)); let n = 0; while (this.acc >= TICK && n++ < 12) { this.acc -= TICK; this.tick(); } if (n >= 12) this.acc = 0;
-    const E = this.err, w = Math.exp(-dt * 11); E.x *= w; E.y *= w; E.z *= w; if (this.passive) { const S = this.srv, h = clamp((now - (this.sat || now)) / 1000, 0, 0.12), mv = S.alive === false || this.sv.state === 'count' ? 0 : h; me.x = this.pos.x + (S.vx || 0) * mv + E.x; me.y = this.pos.y + E.y; me.z = this.pos.z + (S.vz || 0) * mv + E.z; } else if (this.pos) { const k = clamp(this.acc / TICK), P = this.prev, C = this.pos; me.x = P.x + (C.x - P.x) * k + E.x; me.y = P.y + (C.y - P.y) * k + E.y; me.z = P.z + (C.z - P.z) * k + E.z; }
-    for (const f of this.fighters) { const b = f.brain; if (b && b.lose && f.alive && ++b.n % 12 === 0) { b.target = f.foe(4.5, 1.6, f.yaw); b.mode = this.dots.length && Math.hypot(this.dots[0].x - f.x, this.dots[0].z - f.z) < 8 ? 'dot' : ''; } } for (const p of this.presents) if (p.wob > 0) p.wob -= dt; if (this.state === 'over' && !Q.length) this.over += dt;
+    const E = this.err, w = Math.exp(-dt * 11); E.x *= w; E.y *= w; E.z *= w; if (this.passive) { const S = this.srv, h = clamp((now - (this.sat || now)) / 1000, 0, 0.12), mv = this.out || this.sv.state === 'count' ? 0 : h; me.x = this.pos.x + (S.vx || 0) * mv + E.x; me.y = this.pos.y + E.y; me.z = this.pos.z + (S.vz || 0) * mv + E.z; } else if (this.pos) { const k = clamp(this.acc / TICK), P = this.prev, C = this.pos; me.x = P.x + (C.x - P.x) * k + E.x; me.y = P.y + (C.y - P.y) * k + E.y; me.z = P.z + (C.z - P.z) * k + E.z; }
+    for (const f of this.fighters) { const b = f.brain; if (b && b.lose && f.alive && ++b.n % 12 === 0) { b.target = f.foe(4.5, 1.6, f.yaw); b.mode = this.dots.length && Math.hypot(this.dots[0].x - f.x, this.dots[0].z - f.z) < 8 ? 'dot' : ''; } } for (const p of this.presents) { if (p.wob > 0) p.wob -= dt; if (!p.open && p.box && Math.abs(p.x - p.w / 2 - p.box.x0) + Math.abs(p.z - p.d / 2 - p.box.z0) + Math.abs(p.y - p.box.y0) > 0.002) this.lay(p); } if (this.state === 'over' && !Q.length) this.over += dt;
   }
   pair() { this.pairs.length = 0; const f = this.queue[0]; if (!f) { this.pt = 0; return; } this.pt = f.tick; for (const [l, , set] of f.ops) { const T = l ? this.T.get(l) : null; for (const [id, c] of set) { const o = l ? T?.get(id) : this; if (!o) continue; for (const [name, v] of c) { if (typeof v !== 'number') continue; const i = name.indexOf('.'), key = i < 0 ? name : name.slice(i + 1), q = i < 0 ? o : o[name.slice(0, i)]; if (!q) continue; const a = q[key]; if (typeof a !== 'number') continue; let d = v - a; if (key === 'yaw') d = wrapAngle(d); else if (!(GLIDE.has(key) || (key === 't' && d > 0 && i > 0))) continue; if (Math.abs(d) > 3 && key !== 'vx' && key !== 'vz' && key !== 'vy') continue; this.pairs.push([q, key, a, d]); } } } }
   leap(n) { for (let i = 0; i < Math.min(n, HIST); i++) this.hist[(this.seq + i) % HIST] = { ...this.sentLast, f: this.sentLast.f & ~EDGES }; for (let i = 0; i < Math.min(n, HIST); i++) this.noted(this.seq + i); this.leapt = this.seq + n; this.seq += n; this.batch.length = 0; this.lead = WANT; this.fresh = false; }
   tick() {
-    const p = packInput(this.want); p.f = (p.f & ~EDGES) | this.pend; this.pend = 0; if (this.srv.alive === false) { p.f = 0; p.x = p.z = 0; } this.hist[this.seq % HIST] = p; this.noted(this.seq); if (!this.batch.length) this.from = this.seq; this.batch.push(p); this.seq++;
-    const me = this.me; if (!this.passive && this.pos && this.srv.alive !== false) { this.prev = { ...this.pos }; this.step(p); const I = me.in; I.jump = I.attack = I.ability = I.use = false; this.pos = { x: me.x, y: me.y, z: me.z, yaw: me.yaw }; if (this.trace) this.trace(this.seq - 1, me); }
+    const p = packInput(this.want); p.f = (p.f & ~EDGES) | this.pend; this.pend = 0; if (this.out) { p.f = 0; p.x = p.z = 0; } this.hist[this.seq % HIST] = p; this.noted(this.seq); if (!this.batch.length) this.from = this.seq; this.batch.push(p); this.seq++;
+    const me = this.me; if (!this.passive && this.pos) { this.prev = { ...this.pos }; this.step(p); const I = me.in; I.jump = I.attack = I.ability = I.use = false; this.pos = { x: me.x, y: me.y, z: me.z, yaw: me.yaw }; if (this.trace) this.trace(this.seq - 1, me); }
     if (this.batch.length >= BATCH) this.flush();
   }
   // nothing new to say means nothing sent: the server carries on with the last thing it heard
-  flush() { const B = this.batch, same = B.every((p) => sameInput(p, this.sentLast) && !(p.f & EDGES)), quiet = this.srv.alive === false ? 28 : 4; if (same && this.skips < quiet) { this.skips++; B.length = 0; return; } this.skips = 0; this.sentLast = B[B.length - 1]; this.send(writeInputs(this.from, Math.max(0, Math.round(this.rt ?? this.at)), B)); B.length = 0; }
+  flush() { const B = this.batch, same = B.every((p) => sameInput(p, this.sentLast) && !(p.f & EDGES)), quiet = this.out ? 28 : 4; if (same && this.skips < quiet) { this.skips++; B.length = 0; return; } this.skips = 0; this.sentLast = B[B.length - 1]; this.send(writeInputs(this.from, Math.max(0, Math.round(this.rt ?? this.at)), B)); B.length = 0; }
   update() {}
 }
