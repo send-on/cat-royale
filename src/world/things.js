@@ -1,7 +1,7 @@
 import * as THREE from 'three'; import { Kit } from './kit.js'; import { bow } from './furniture.js'; import { ITEMS } from '../game/roster.js'; import { PROP } from '../game/match.js'; import { TAU } from '../core/math.js'; import { wares, shelf, flung, broomModel } from '../gfx/wares.js';
 // The small things: pickups, presents, breakables, robot vacuums, boxes.
 const kit = () => { const k = new Kit({ add() {} }, 0.7); k.r = () => 0.5; k.H = { emit: [], loot: [] }; k.lights = []; return k; };
-const build = (mats, fn, cast = true) => { const k = kit(); fn(k); const g = new THREE.Group(); k.build(mats, g, new Set(cast ? ['glow', 'glass'] : [])); return g; };
+export const build = (mats, fn, cast = true) => { const k = kit(); fn(k); const g = new THREE.Group(); k.build(mats, g, new Set(cast ? ['glow', 'glass'] : [])); return g; };
 const RED = 0xb8242e, GOLD = 0xe0b254;
 export function itemModels(M) {
   const W = wares(), o = {}, put = (k, fn) => { o[k] = build(M, W[k] || fn); }; put('tuna', (K) => { K.cyl('metal', 0xe4e6ea, 0.1, 0.1, 0.075, 0, 0, 0, { seg: 28 }); K.cyl('gloss', 0x2f6f9a, 0.1015, 0.1015, 0.055, 0, 0.01, 0, { seg: 28 }); K.ring('metal', 0xf2f3f6, 0.097, 0.006, 0, 0.076, 0, [Math.PI / 2, 0, 0], 28); K.ring('metal', 0xf2f3f6, 0.097, 0.006, 0, 0.003, 0, [Math.PI / 2, 0, 0], 28); K.shape('gloss', 0xff9a5a, [[-0.06, 0], [-0.02, 0.028], [0.03, 0.022], [0.05, 0.004], [0.075, 0.025], [0.075, -0.025], [0.05, -0.004], [0.03, -0.022], [-0.02, -0.028]], 0.012, 0, 0.082, 0, [-Math.PI / 2, 0, 0], 0.004); });
